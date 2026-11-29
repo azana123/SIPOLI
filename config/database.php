@@ -12,6 +12,9 @@ $sslmode = getenv('DB_SSLMODE') ?: 'prefer';
 
 if (getenv('APP_ENV') === 'production' && (!getenv('DB_HOST') || !getenv('DB_PASSWORD'))) {
     error_log('Konfigurasi database production belum lengkap (DB_HOST / DB_PASSWORD).');
+    if (defined('DB_CONNECT_MODE') && DB_CONNECT_MODE === 'throw') {
+        throw new RuntimeException('Konfigurasi database production belum lengkap.');
+    }
     http_response_code(500);
     exit('Konfigurasi sistem belum lengkap.');
 }
@@ -27,7 +30,8 @@ $options = [
 // ditambahkan ketika host memang mengarah ke Neon.
 $dsn = "pgsql:host=$host;port=$port;dbname=$db;sslmode=$sslmode;connect_timeout=10";
 if (str_contains($host, 'neon.tech')) {
-    $endpoint = (string) (getenv('DB_ENDPOINT') ?: explode('.', $host)[0]);
+    // ID endpoint Neon tidak pernah mengandung sufiks "-pooler" pada host pooler.
+    $endpoint = (string) (getenv('DB_ENDPOINT') ?: preg_replace('/-pooler$/', '', explode('.', $host)[0]));
     if ($endpoint !== '' && preg_match('/^[A-Za-z0-9_-]+$/', $endpoint)) {
         $dsn .= ';options=endpoint=' . $endpoint;
     }
@@ -37,6 +41,9 @@ try {
     $pdo = new PDO($dsn, $user, $pass, $options);
 } catch (PDOException $e) {
     error_log('Database connection failed: ' . $e->getMessage());
+    if (defined('DB_CONNECT_MODE') && DB_CONNECT_MODE === 'throw') {
+        throw $e;
+    }
     http_response_code(500);
     exit('Database connection failed.');
 }

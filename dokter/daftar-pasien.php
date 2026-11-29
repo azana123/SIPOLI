@@ -100,7 +100,7 @@ try {
 
     // Daftar pasien sesuai filter
     $pasienRows = QueryDaftar::daftarPasienDokter([
-        'tanggal' => $todayDb, 'poli_id' => $poliIdDokter,
+        'tanggal' => $filterTanggal, 'poli_id' => $poliIdDokter,
         'q' => $search, 'status' => $filterStatus, 'asal' => $filterAsal,
     ]);
 

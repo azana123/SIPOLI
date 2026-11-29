@@ -194,7 +194,7 @@ if ($apakahLogin) {
                                         data-api-click
                                         data-api-endpoint="/api/pasien/reservasi.php"
                                         data-api-payload='{"action":"reschedule","reservasi_id":<?= $reservasiId ?>,"jadwal_baru_id":<?= (int) $j['id'] ?>}'
-                                        data-api-redirect="./reservasi/detail-reservasi.php?id=<?= $reservasiId ?>"
+                                        data-api-redirect="/users/reservasi/detail-reservasi.php?id=<?= $reservasiId ?>"
                                         class="action-link text-page text-center rounded-full text-sm px-4 py-2.5 bg-primary-500 hover:bg-primary-700">
                                         <span class="font-medium">Ubah Jadwal</span>
                                     </button>
@@ -213,6 +213,7 @@ if ($apakahLogin) {
     </div>
 
     <script src="./../assets/js/app.js"></script>
+    <?php require __DIR__ . '/components/api-script.php'; ?>
     <script src="./../node_modules/flowbite/dist/flowbite.min.js"></script>
     <script src="./../assets/js/flowbite-init.js"></script>
 </body>

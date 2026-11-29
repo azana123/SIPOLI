@@ -2,20 +2,59 @@
 declare(strict_types=1);
 
 final class PemeriksaanService {
+    // Form pemeriksaan gigi/konseling memakai nama field khusus poli.
+    // Backend menyimpannya dalam satu skema data_pemeriksaan yang sama.
+    private const ALIAS_ANAMNESIS = [
+        'keluhan_gigi', 'anamnesis_gigi', 'prosedur_gigi',
+        'keluhan_konseling', 'anamnesis_konseling',
+    ];
+    private const ALIAS_DIAGNOSIS = ['diagnosis_gigi', 'diagnosis_konseling'];
+    private const ALIAS_TINDAK    = ['tindak_lanjut_gigi', 'saran_medis_konseling'];
+
+    /** Ambil nilai pertama yang terisi dari beberapa nama field. */
+    private static function pertama(array $in, string ...$nama): string {
+        foreach ($nama as $key) {
+            $nilai = api_str($in, $key);
+            if ($nilai !== '') {
+                return $nilai;
+            }
+        }
+        return '';
+    }
+
+    /** Gabungkan semua field yang terisi menjadi satu catatan/anamnesis. */
+    private static function gabung(array $in, string ...$nama): string {
+        $bagian = [];
+        foreach ($nama as $key) {
+            $nilai = api_str($in, $key);
+            if ($nilai !== '' && !in_array($nilai, $bagian, true)) {
+                $bagian[] = $nilai;
+            }
+        }
+        return implode("\n", $bagian);
+    }
+
     public static function draft(array $in): array {
         $antreanId = api_int($in, 'antrean_id');
         if ($antreanId <= 0) {
             throw new ApiException('Antrean tidak ditemukan.');
         }
 
-        $_SESSION['draft_pemeriksaan'][$antreanId] = [
+        $draft = [
             'tensi'             => api_str($in, 'tensi'),
             'suhu'              => api_str($in, 'suhu'),
             'bb'                => api_str($in, 'bb'),
-            'hasil_pemeriksaan' => api_str($in, 'hasil_pemeriksaan'),
-            'diagnosis'         => api_str($in, 'diagnosis'),
-            'saran_medis'       => api_str($in, 'saran_medis'),
+            'hasil_pemeriksaan' => self::gabung($in, 'hasil_pemeriksaan', ...self::ALIAS_ANAMNESIS),
+            'diagnosis'         => self::pertama($in, 'diagnosis', ...self::ALIAS_DIAGNOSIS),
+            'saran_medis'       => self::pertama($in, 'saran_medis', ...self::ALIAS_TINDAK),
         ];
+
+        // Simpan juga field asli supaya form khusus poli bisa mengisi ulang draf.
+        foreach ([...self::ALIAS_ANAMNESIS, ...self::ALIAS_DIAGNOSIS, ...self::ALIAS_TINDAK] as $kunci) {
+            $draft[$kunci] = api_str($in, $kunci);
+        }
+
+        $_SESSION['draft_pemeriksaan'][$antreanId] = $draft;
 
         return ['antrean_id' => $antreanId, 'tersimpan' => true];
     }
@@ -27,9 +66,9 @@ final class PemeriksaanService {
         $suhu      = api_float($in, 'suhu') ?: null;
         $bb        = api_float($in, 'bb') ?: null;
         $tb        = api_float($in, 'tb') ?: null;
-        $anamnesis = api_str($in, 'hasil_pemeriksaan');
-        $diagnosa  = api_str($in, 'diagnosis');
-        $tindak    = api_str($in, 'saran_medis') ?: null;
+        $anamnesis = self::gabung($in, 'hasil_pemeriksaan', ...self::ALIAS_ANAMNESIS);
+        $diagnosa  = self::pertama($in, 'diagnosis', ...self::ALIAS_DIAGNOSIS);
+        $tindak    = self::pertama($in, 'saran_medis', ...self::ALIAS_TINDAK) ?: null;
 
         if ($dokterId <= 0 || $antreanId <= 0) {
             throw new ApiException('Data dokter atau antrean tidak valid.');

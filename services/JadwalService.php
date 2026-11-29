@@ -91,7 +91,9 @@ final class JadwalService {
             $stmt->bindValue(':publikasi', $publikasi, PDO::PARAM_BOOL);
             $stmt->execute();
 
-            if ($status !== 'tutup') {
+            // 'tutup' dan 'penuh' adalah keputusan admin; jangan ditimpa
+            // oleh hitungan otomatis berdasarkan kuota.
+            if (!in_array($status, ['tutup', 'penuh'], true)) {
                 $pdo->prepare('SELECT fn_hitung_status_jadwal(:id)')->execute([':id' => $id]);
             }
 

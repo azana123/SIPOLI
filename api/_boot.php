@@ -34,15 +34,25 @@ function api_audit_context(): void {
 // Jalankan satu unit kerja di dalam transaksi + konteks audit
 function api_transaction(callable $kerja): mixed {
     $pdo = db();
-    $pdo->beginTransaction();
-    api_audit_context();
     try {
+        $pdo->beginTransaction();
+        api_audit_context();
+
         $hasil = $kerja($pdo);
+
+        // Guard: transaksi yang sudah aborted (25P02) tidak boleh di-commit,
+        // karena PostgreSQL akan mengubah COMMIT menjadi ROLLBACK diam-diam.
+        $pdo->query('SELECT 1');
+
         $pdo->commit();
         return $hasil;
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+            try {
+                $pdo->rollBack();
+            } catch (Throwable $gagalRollback) {
+                error_log('[api-rollback] ' . $gagalRollback->getMessage());
+            }
         }
         throw $e;
     }

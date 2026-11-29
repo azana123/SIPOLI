@@ -154,7 +154,7 @@ File `.env` tidak ikut repository dan tidak ikut image Docker. Gunakan `.env.exa
 | `DB_USER` | User database. |
 | `DB_PASSWORD` | Password database. |
 | `DB_SSLMODE` | `prefer` untuk lokal, `require` untuk Neon. |
-| `DB_ENDPOINT` | Opsional, khusus Neon. Jika kosong, diambil dari bagian sebelum titik pertama pada `DB_HOST`. |
+| `DB_ENDPOINT` | Opsional, khusus Neon. Jika kosong, diambil dari bagian sebelum titik pertama pada `DB_HOST` dengan sufiks `-pooler` dibuang. |
 | `CRON_TOKEN` | Token rahasia untuk menjalankan `cron/pagi.php` dan `cron/malam.php` dari CLI. |
 
 Saat `DB_HOST` mengandung `neon.tech`, koneksi otomatis menambahkan opsi `endpoint=...` yang dibutuhkan proxy Neon. Untuk PostgreSQL lokal, opsi ini tidak ditambahkan.

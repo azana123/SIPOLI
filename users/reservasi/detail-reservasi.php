@@ -162,7 +162,7 @@ if ($apakahLogin) {
                                 Tidak bisa hadir
                             </button>
                             <!-- Button: Ubah Jadwal -->
-                            <button type="button" <?= $bisaKonfirmasi ? '' : 'disabled' ?> onclick="window.location.href='./jadwal-pemeriksaan.php?reservasi_id=<?= $reservasiId ?>'" class="w-full py-2.5 bg-white border border-primary text-primary cursor-pointer disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed hover:bg-primary disabled:hover:bg-white hover:text-white text-sm font-semibold rounded-full transition-colors duration-300">
+                            <button type="button" <?= $bisaKonfirmasi ? '' : 'disabled' ?> onclick="window.location.href='../jadwal-pemeriksaan.php?reservasi_id=<?= $reservasiId ?>'" class="w-full py-2.5 bg-white border border-primary text-primary cursor-pointer disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed hover:bg-primary disabled:hover:bg-white hover:text-white text-sm font-semibold rounded-full transition-colors duration-300">
                                 Ubah Jadwal
                             </button>
                         </div>

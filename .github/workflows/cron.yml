@@ -7,6 +7,16 @@ on:
     - cron: '0 0 * * *'
     - cron: '0 14 * * *'
   workflow_dispatch:
+    inputs:
+      job:
+        description: 'Job yang dijalankan saat di-trigger manual'
+        required: true
+        default: 'keduanya'
+        type: choice
+        options:
+          - pagi
+          - malam
+          - keduanya
 
 concurrency:
   group: sipoli-cron
@@ -14,7 +24,9 @@ concurrency:
 
 jobs:
   pagi:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && contains(github.event.schedule, '0 0 * * *'))
+    if: >-
+      (github.event_name == 'schedule' && contains(github.event.schedule, '0 0 * * *')) ||
+      (github.event_name == 'workflow_dispatch' && (inputs.job == 'pagi' || inputs.job == 'keduanya'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -38,7 +50,9 @@ jobs:
         run: php cron/pagi.php "$CRON_TOKEN"
 
   malam:
-    if: github.event_name == 'schedule' && contains(github.event.schedule, '0 14 * * *')
+    if: >-
+      (github.event_name == 'schedule' && contains(github.event.schedule, '0 14 * * *')) ||
+      (github.event_name == 'workflow_dispatch' && (inputs.job == 'malam' || inputs.job == 'keduanya'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

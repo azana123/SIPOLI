@@ -44,7 +44,7 @@ final class JadwalDokterService {
             }
             $pesan .= "Alasan: {$alasan}";
 
-            $pdo->prepare("SELECT fn_kirim_ke_admin('info', :judul, :pesan, 'jadwal', :ref)")
+            $pdo->prepare("SELECT fn_notif_admin('info', :judul, :pesan, 'jadwal', :ref)")
                 ->execute([':judul' => $judul, ':pesan' => $pesan, ':ref' => $jadwalId]);
 
             return [$judul, $pesan];

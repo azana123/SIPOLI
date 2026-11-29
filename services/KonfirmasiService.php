@@ -17,6 +17,24 @@ final class KonfirmasiService {
             $stmt->execute();
             $hasilFn = (string) $stmt->fetchColumn();
 
+            // fn_konfirmasi_reservasi() sengaja tidak membatalkan reservasi yang
+            // belum pernah di-reschedule ('perlu_reschedule' dipakai UI pasien).
+            // Admin yang mencatat "Tidak Bisa Hadir" harus benar-benar membatalkan.
+            if ($hasilFn === 'perlu_reschedule') {
+                $pdo->prepare("
+                    UPDATE reservasi
+                       SET status = 'dibatalkan', alasan_batal = 'pasien'
+                     WHERE id = :id AND status IN ('menunggu', 'dikonfirmasi')
+                ")->execute([':id' => $reservasiId]);
+                $pdo->prepare("
+                    UPDATE inbox
+                       SET aksi_selesai_at = NOW(), dibaca_at = COALESCE(dibaca_at, NOW())
+                     WHERE tipe = 'konfirmasi_kehadiran' AND ref_tipe = 'reservasi'
+                       AND ref_id = :id AND aksi_selesai_at IS NULL
+                ")->execute([':id' => $reservasiId]);
+                $hasilFn = 'dibatalkan';
+            }
+
             if ($catatan !== null) {
                 $pdo->prepare("
                     UPDATE reservasi

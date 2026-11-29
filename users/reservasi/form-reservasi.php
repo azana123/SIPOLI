@@ -16,8 +16,24 @@ $breadcrumbs      = $breadcrumbs ?? [
 $jadwalId = isset($_GET['jadwal_id']) && ctype_digit((string) $_GET['jadwal_id']) ? (int) $_GET['jadwal_id'] : 0;
 
 if ($jadwalId <= 0) {
+    // Fallback: hormati tanggal/dokter yang dipilih di kalender bila jadwal_id tidak ikut.
     try {
-        $jadwalId = (int) ($pdo->query('SELECT id FROM v_jadwal_tersedia ORDER BY tanggal, jam_mulai LIMIT 1')->fetchColumn() ?: 0);
+        $tanggalDiminta = trim((string) ($_GET['tanggal'] ?? ''));
+        $dokterDiminta  = ctype_digit((string) ($_GET['dokter_id'] ?? '')) ? (int) $_GET['dokter_id'] : 0;
+        $sql    = 'SELECT id FROM v_jadwal_tersedia WHERE 1 = 1';
+        $params = [];
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalDiminta)) {
+            $sql .= ' AND tanggal = :tgl';
+            $params[':tgl'] = $tanggalDiminta;
+        }
+        if ($dokterDiminta > 0) {
+            $sql .= ' AND dokter_id = :dok';
+            $params[':dok'] = $dokterDiminta;
+        }
+        $sql .= ' ORDER BY tanggal, jam_mulai LIMIT 1';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $jadwalId = (int) ($stmt->fetchColumn() ?: 0);
     } catch (PDOException $e) {
         $jadwalId = 0;
     }

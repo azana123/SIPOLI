@@ -63,6 +63,9 @@ final class ObatService {
         if ($obatId <= 0 || $jumlah <= 0) {
             throw new ApiException('Obat dan jumlah perubahan stok wajib diisi.');
         }
+        if (!in_array($jenis, ['tambah', 'kurang'], true)) {
+            throw new ApiException('Jenis perubahan stok tidak valid.');
+        }
 
         api_transaction(static function (PDO $pdo) use ($obatId, $jenis, $jumlah, $catatan, $adminId): void {
             if ($jenis === 'tambah') {
