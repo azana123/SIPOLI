@@ -25,17 +25,8 @@ $options = [
     PDO::ATTR_EMULATE_PREPARES   => false,
 ];
 
-// "options=endpoint=..." adalah mekanisme routing Neon dan hanya dikenal
-// oleh proxy Neon. Server PostgreSQL biasa menolak opsi ini, jadi hanya
-// ditambahkan ketika host memang mengarah ke Neon.
+
 $dsn = "pgsql:host=$host;port=$port;dbname=$db;sslmode=$sslmode;connect_timeout=10";
-if (str_contains($host, 'neon.tech')) {
-    // ID endpoint Neon tidak pernah mengandung sufiks "-pooler" pada host pooler.
-    $endpoint = (string) (getenv('DB_ENDPOINT') ?: preg_replace('/-pooler$/', '', explode('.', $host)[0]));
-    if ($endpoint !== '' && preg_match('/^[A-Za-z0-9_-]+$/', $endpoint)) {
-        $dsn .= ';options=endpoint=' . $endpoint;
-    }
-}
 
 try {
     $pdo = new PDO($dsn, $user, $pass, $options);

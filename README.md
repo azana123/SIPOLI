@@ -88,7 +88,6 @@ SIPOLI/
 │   ├── pagi.php                 Job 07:00 WIB
 │   └── malam.php                Job 21:00 WIB
 ├── .github/workflows/cron.yml   Penjadwal GitHub Actions
-├── .env.example                 Template konfigurasi lingkungan
 ├── Dockerfile                   Build multi-stage untuk produksi
 ├── .dockerignore                Berkas yang tidak ikut ke image
 └── package.json                 Dependensi Tailwind & Flowbite
@@ -109,8 +108,8 @@ SIPOLI/
 git clone github.com/azana123/SIPOLI
 cd SIPOLI
 
-# 2. Buat file konfigurasi dari template, lalu isi nilainya
-cp .env.example .env
+# 2. Buat file .env lalu isi nilainya (lihat bagian "Konfigurasi lingkungan")
+touch .env
 
 # 3. Buat database kosong
 createdb db_sipoli
@@ -142,7 +141,7 @@ Catatan instalasi:
 
 ## Konfigurasi lingkungan
 
-File `.env` tidak ikut repository dan tidak ikut image Docker. Gunakan `.env.example` sebagai panduan.
+File `.env` tidak ikut repository dan tidak ikut image Docker. Isi sendiri nilainya dengan mengikuti tabel dan contoh pada bagian ini.
 
 | Variabel | Fungsi |
 |---|---|
@@ -154,10 +153,9 @@ File `.env` tidak ikut repository dan tidak ikut image Docker. Gunakan `.env.exa
 | `DB_USER` | User database. |
 | `DB_PASSWORD` | Password database. |
 | `DB_SSLMODE` | `prefer` untuk lokal, `require` untuk Neon. |
-| `DB_ENDPOINT` | Opsional, khusus Neon. Jika kosong, diambil dari bagian sebelum titik pertama pada `DB_HOST` dengan sufiks `-pooler` dibuang. |
 | `CRON_TOKEN` | Token rahasia untuk menjalankan `cron/pagi.php` dan `cron/malam.php` dari CLI. |
 
-Saat `DB_HOST` mengandung `neon.tech`, koneksi otomatis menambahkan opsi `endpoint=...` yang dibutuhkan proxy Neon. Untuk PostgreSQL lokal, opsi ini tidak ditambahkan.
+Untuk Neon, cukup isi `DB_HOST` dengan alamat pooler dan `DB_SSLMODE=require`. Jangan menambahkan opsi koneksi `endpoint=...` secara manual: proxy Neon mengambil project dari SNI hostname, dan nilai endpoint yang tidak sama persis dengan SNI akan ditolak. `DB_ENDPOINT` tidak lagi dipakai.
 
 ## Alur aplikasi
 
@@ -276,8 +274,7 @@ Contoh ENVIRONMENT VARIABLE
 # ======================================================================
 # SIPOLI — contoh konfigurasi environment
 # ======================================================================
-# Salin file ini menjadi .env, lalu isi nilai sesuai environment kamu:
-#   cp .env.example .env
+# Salin contoh ini ke file .env, lalu isi nilai sesuai environment kamu.
 #
 # Di hosting (mis. SnapDeploy) dan GitHub Actions, isi nilai ini lewat
 # dashboard Environment / Repository Secrets, bukan lewat file .env.
@@ -306,10 +303,6 @@ DB_PASSWORD=ganti_password_db_kamu
 
 # prefer untuk lokal, require untuk Neon / server dengan SSL wajib.
 DB_SSLMODE=prefer
-
-# Opsional. Hanya dipakai untuk Neon. Jika dikosongkan, nilai diambil
-# dari bagian sebelum titik pertama pada DB_HOST.
-DB_ENDPOINT=
 
 # ----------------------------------------------------------------------
 # Penjadwal (cron)
@@ -344,7 +337,7 @@ Untuk SnapDeploy:
 3. Deploy, lalu cek build log sampai status `RUNNING`.
 4. Periksa `/index.php`, `/api/csrf.php`, dan `/health/index.php`.
 
-`.dockerignore` mengecualikan `.git`, `.github`, `node_modules`, `.env`, `.env.example`, dan file markdown. Kredensial tidak pernah dikirim lewat file — isi lewat dashboard hosting.
+`.dockerignore` mengecualikan `.git`, `.github`, `node_modules`, `.env`, dan file markdown. Kredensial tidak pernah dikirim lewat file — isi lewat dashboard hosting.
 
 Konsekuensi free tier yang perlu diingat:
 
@@ -370,7 +363,7 @@ Konsekuensi free tier yang perlu diingat:
 | Error `Call to undefined function mb_substr()` | Pasang ekstensi `mbstring`. |
 | Halaman tampil tanpa styling | Jalankan `npm ci` lalu `npx tailwindcss -i ./assets/css/input.css -o ./assets/css/style.css`. |
 | Dropdown/carousel Flowbite tidak berfungsi | Pastikan `node_modules/flowbite/dist/flowbite.min.js` tersedia di document root. Build Docker sudah menyertakannya. |
-| Koneksi lokal gagal dengan pesan `invalid command-line argument ... endpoint` | Pastikan `DB_HOST` bukan alamat Neon, atau hapus opsi `endpoint` yang ditambahkan manual. |
-| Koneksi Neon gagal karena endpoint tidak dikenal | Isi `DB_ENDPOINT` di `.env` dengan ID endpoint Neon, tanpa akhiran `-pooler`. |
+| Koneksi lokal gagal dengan pesan `invalid command-line argument ... endpoint` | Hapus opsi `endpoint` yang ditambahkan manual; koneksi lokal tidak memerlukannya. |
+| Koneksi Neon gagal dengan `Inconsistent project name inferred from SNI ... and project option` | Hapus `options=endpoint=...` dari DSN dan jangan isi variabel endpoint apa pun. Proxy Neon sudah mengenali project dari SNI `DB_HOST`. |
 | Redirect salah saat di subfolder | Isi `APP_BASE_URL` di `.env` dengan prefix yang benar, misalnya `/SIPOLI`. |
 | Cron Gagal: token tidak valid | Pastikan argumen cron sama persis dengan `CRON_TOKEN` di lingkungan yang dipakai script. |
