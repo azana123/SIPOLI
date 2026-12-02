@@ -72,6 +72,12 @@ unset($_SESSION['old']);
                 </div>
 
                 <div class="mb-5">
+                    <label for="email" class="block mb-2.5 text-sm font-medium text-heading">Email</label>
+                    <input type="email" name="email" id="email" maxlength="254" autocomplete="email" value="<?= e($old['email'] ?? '') ?>" class="bg-neutral-secondary-medium border border-default-medium text-heading text-sm rounded-base focus:ring-primary focus:border-primary block w-full px-3 py-2.5 shadow-xs placeholder:text-body" placeholder="nama@student.polinema.ac.id" required />
+                    <p class="mt-1 text-xs text-gray-500">Kami akan mengirim tautan verifikasi. Login tetap bisa dilakukan sebelum email diverifikasi.</p>
+                </div>
+
+                <div class="mb-5">
                     <label for="password" class="block mb-2.5 text-sm font-medium text-heading">Password</label>
                     <div class="relative">
                         <input type="password" name="password" id="form-password" minlength="8" maxlength="72" autocomplete="new-password" class="bg-neutral-secondary-medium border border-default-medium text-heading text-sm rounded-base focus:ring-primary focus:border-primary block w-full px-3 py-2.5 shadow-xs placeholder:text-body" placeholder="••••••••" required />

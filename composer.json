@@ -1,0 +1,16 @@
+{
+    "name": "sipoli/sipoli",
+    "description": "Sistem Informasi Poliklinik Politeknik Negeri Malang",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "phpmailer/phpmailer": "^7.3"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

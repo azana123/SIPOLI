@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 // SERVICE LOAD
 require_once __DIR__ . '/ApiException.php';
+require_once __DIR__ . '/MailService.php';
+require_once __DIR__ . '/EmailTokenService.php';
 require_once __DIR__ . '/JadwalService.php';
 require_once __DIR__ . '/ReservasiService.php';
 require_once __DIR__ . '/DatamasterService.php';
@@ -70,3 +72,5 @@ require_once __DIR__ . '/query/QueryPasienDokter.php';
 require_once __DIR__ . '/query/QueryPasienReservasi.php';
 
 require_once __DIR__ . '/query/QueryPasienNotifikasi.php';
+
+require_once __DIR__ . '/query/QueryUserEmail.php';

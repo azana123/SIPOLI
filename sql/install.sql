@@ -4,7 +4,7 @@ BEGIN;
 
 \ir 00_common.sql
 
--- 1. Tabel (20 Entitas)
+-- 1. Tabel (21 Entitas)
 \ir tables/01_users.sql
 \ir tables/02_poli.sql
 \ir tables/03_pasien.sql
@@ -25,6 +25,7 @@ BEGIN;
 \ir tables/18_data_civitas.sql
 \ir tables/19_pengaturan_klinik.sql
 \ir tables/20_jadwal_admin.sql
+\ir tables/21_user_tokens.sql
 
 -- 2. Fitur (28 Modul Trigger, Function & View)
 \ir features/01_autentikasi.sql

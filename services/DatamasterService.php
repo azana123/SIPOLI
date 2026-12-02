@@ -49,6 +49,7 @@ final class DatamasterService {
         $id       = api_int($in, 'dokter_id');
         $nama     = api_str($in, 'nama');
         $username = api_str($in, 'username');
+        $email    = self::emailBaru(api_str($in, 'email'), $id <= 0);
         $password = (string) ($in['password'] ?? '');
         $poliId   = api_int($in, 'poli_id');
         $profesi  = strtolower(api_str($in, 'profesi'));
@@ -62,15 +63,21 @@ final class DatamasterService {
             throw new ApiException('Pilihan profesi tidak sesuai.');
         }
 
-        return api_transaction(static function (PDO $pdo) use ($id, $nama, $username, $password, $poliId, $profesi, $noStr, $noHp): array {
+        $hasil = api_transaction(static function (PDO $pdo) use ($id, $nama, $username, $email, $password, $poliId, $profesi, $noStr, $noHp): array {
             if ($id > 0) {
-                $stmtGet = $pdo->prepare('SELECT user_id FROM dokter WHERE id = :id');
+                $stmtGet = $pdo->prepare('
+                    SELECT d.user_id, u.email
+                      FROM dokter d
+                      JOIN users u ON u.id = d.user_id
+                     WHERE d.id = :id
+                ');
                 $stmtGet->execute([':id' => $id]);
                 $dRow = $stmtGet->fetch();
                 if (!$dRow) {
                     throw new ApiException('Data tenaga layanan tidak ditemukan.');
                 }
-                self::updateAkun($pdo, (int) $dRow['user_id'], $username, $password);
+
+                $akun = self::updateAkun($pdo, (int) $dRow['user_id'], $username, $password, $email);
 
                 $stmt = $pdo->prepare("
                     UPDATE dokter
@@ -84,17 +91,28 @@ final class DatamasterService {
                 $stmt->bindValue(':profesi', $profesi);
                 $stmt->bindValue(':id', $id, PDO::PARAM_INT);
                 $stmt->execute();
-                return ['id' => $id, 'mode' => 'update'];
+
+                return [
+                    'id'          => $id,
+                    'mode'        => 'update',
+                    'user_id'     => (int) $dRow['user_id'],
+                    'email'       => $akun['email'],
+                    'email_ganti' => $akun['email_ganti'],
+                ];
             }
 
             if (strlen($password) < 8) {
                 throw new ApiException('Kata sandi akun baru minimal 8 karakter.');
             }
             $stmtU = $pdo->prepare("
-                INSERT INTO users (username, password_hash, role, is_active, must_change_password)
-                VALUES (:u, :p, 'dokter', TRUE, FALSE) RETURNING id
+                INSERT INTO users (username, password_hash, email, role, is_active, must_change_password)
+                VALUES (:u, :p, :email, 'dokter', TRUE, FALSE) RETURNING id
             ");
-            $stmtU->execute([':u' => $username, ':p' => password_hash($password, PASSWORD_BCRYPT)]);
+            $stmtU->execute([
+                ':u'     => $username,
+                ':p'     => password_hash($password, PASSWORD_BCRYPT),
+                ':email' => $email,
+            ]);
             $uid = (int) $stmtU->fetchColumn();
 
             $stmtD = $pdo->prepare("
@@ -108,8 +126,18 @@ final class DatamasterService {
             $stmtD->bindValue(':hp', $noHp, $noHp === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $stmtD->bindValue(':profesi', $profesi);
             $stmtD->execute();
-            return ['id' => (int) $stmtD->fetchColumn(), 'mode' => 'create'];
+
+            return [
+                'id'          => (int) $stmtD->fetchColumn(),
+                'mode'        => 'create',
+                'user_id'     => $uid,
+                'email'       => $email,
+                'email_ganti' => true,
+            ];
         });
+
+        self::kirimVerifikasiBilaPerlu($hasil, $nama);
+        return $hasil;
     }
 
     public static function simpanPoli(array $in): array {
@@ -151,6 +179,7 @@ final class DatamasterService {
         $id       = api_int($in, 'admin_id');
         $nimNip   = api_str($in, 'nim_nip');
         $username = api_str($in, 'username');
+        $email    = self::emailBaru(api_str($in, 'email'), $id <= 0);
         $password = (string) ($in['password'] ?? '');
         $noHp     = api_nullable_str($in, 'no_hp');
         $isSuper  = api_bool($in, 'is_super');
@@ -160,25 +189,39 @@ final class DatamasterService {
             throw new ApiException('Username wajib diisi.');
         }
 
-        return api_transaction(static function (PDO $pdo) use ($id, $nimNip, $username, $password, $noHp, $isSuper, $adminId): array {
+        $hasil = api_transaction(static function (PDO $pdo) use ($id, $nimNip, $username, $email, $password, $noHp, $isSuper, $adminId): array {
             if ($id > 0) {
                 if ($id === $adminId && !$isSuper) {
                     throw new ApiException('Anda tidak dapat menurunkan peran Super Admin sendiri.');
                 }
-                $stmtGet = $pdo->prepare('SELECT user_id FROM admin WHERE id = :id');
+                $stmtGet = $pdo->prepare('
+                    SELECT a.user_id, a.nama, u.email
+                      FROM admin a
+                      JOIN users u ON u.id = a.user_id
+                     WHERE a.id = :id
+                ');
                 $stmtGet->execute([':id' => $id]);
                 $aRow = $stmtGet->fetch();
                 if (!$aRow) {
                     throw new ApiException('Data admin tidak ditemukan.');
                 }
-                self::updateAkun($pdo, (int) $aRow['user_id'], $username, $password);
+
+                $akun = self::updateAkun($pdo, (int) $aRow['user_id'], $username, $password, $email);
 
                 $stmt = $pdo->prepare('UPDATE admin SET no_hp = :hp, is_super = :super WHERE id = :id');
                 $stmt->bindValue(':hp', $noHp, $noHp === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
                 $stmt->bindValue(':super', $isSuper, PDO::PARAM_BOOL);
                 $stmt->bindValue(':id', $id, PDO::PARAM_INT);
                 $stmt->execute();
-                return ['id' => $id, 'mode' => 'update'];
+
+                return [
+                    'id'          => $id,
+                    'mode'        => 'update',
+                    'user_id'     => (int) $aRow['user_id'],
+                    'email'       => $akun['email'],
+                    'email_ganti' => $akun['email_ganti'],
+                    'nama'        => (string) $aRow['nama'],
+                ];
             }
 
             if ($nimNip === '' || strlen($password) < 8) {
@@ -195,10 +238,14 @@ final class DatamasterService {
             }
 
             $stmtU = $pdo->prepare("
-                INSERT INTO users (username, password_hash, role, is_active, must_change_password)
-                VALUES (:u, :p, 'admin', TRUE, FALSE) RETURNING id
+                INSERT INTO users (username, password_hash, email, role, is_active, must_change_password)
+                VALUES (:u, :p, :email, 'admin', TRUE, FALSE) RETURNING id
             ");
-            $stmtU->execute([':u' => $username, ':p' => password_hash($password, PASSWORD_BCRYPT)]);
+            $stmtU->execute([
+                ':u'     => $username,
+                ':p'     => password_hash($password, PASSWORD_BCRYPT),
+                ':email' => $email,
+            ]);
             $uid = (int) $stmtU->fetchColumn();
 
             $stmtA = $pdo->prepare("
@@ -211,8 +258,20 @@ final class DatamasterService {
             $stmtA->bindValue(':super', $isSuper, PDO::PARAM_BOOL);
             $stmtA->bindValue(':hp', $noHp, $noHp === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $stmtA->execute();
-            return ['id' => (int) $stmtA->fetchColumn(), 'mode' => 'create'];
+
+            return [
+                'id'          => (int) $stmtA->fetchColumn(),
+                'mode'        => 'create',
+                'user_id'     => $uid,
+                'email'       => $email,
+                'email_ganti' => true,
+                'nama'        => (string) $civ['nama'],
+            ];
         });
+
+        self::kirimVerifikasiBilaPerlu($hasil, (string) ($hasil['nama'] ?? $username));
+        unset($hasil['nama']);
+        return $hasil;
     }
 
     public static function toggleActive(array $in): array {
@@ -263,16 +322,89 @@ final class DatamasterService {
         return ['entity' => $entity, 'id' => $id, 'is_active' => $newState];
     }
 
-    private static function updateAkun(PDO $pdo, int $userId, string $username, string $password): void {
+    /**
+     * @return array{email_ganti:bool,email:?string}
+     */
+    private static function updateAkun(PDO $pdo, int $userId, string $username, string $password, ?string $email): array {
+        $stmtGet = $pdo->prepare('SELECT email FROM users WHERE id = :id FOR UPDATE');
+        $stmtGet->execute([':id' => $userId]);
+        $row = $stmtGet->fetch();
+        if (!$row) {
+            throw new ApiException('Akun pengguna tidak ditemukan.');
+        }
+
+        $emailLama  = $row['email'] !== null ? (string) $row['email'] : null;
+        $emailGanti = $email !== null
+            && ($emailLama === null || strcasecmp($email, $emailLama) !== 0);
+
+        $set    = ['username = :u'];
+        $params = [':u' => $username, ':id' => $userId];
+
         if ($password !== '') {
             if (strlen($password) < 8) {
                 throw new ApiException('Kata sandi baru minimal 8 karakter.');
             }
-            $stmt = $pdo->prepare('UPDATE users SET username = :u, password_hash = :p WHERE id = :id');
-            $stmt->execute([':u' => $username, ':p' => password_hash($password, PASSWORD_BCRYPT), ':id' => $userId]);
-        } else {
-            $pdo->prepare('UPDATE users SET username = :u WHERE id = :id')
-                ->execute([':u' => $username, ':id' => $userId]);
+            $set[]           = 'password_hash = :p';
+            $params[':p']    = password_hash($password, PASSWORD_BCRYPT);
+        }
+
+        // Email kosong saat edit berarti "jangan ubah". Jika email benar-benar
+        // berubah, status verifikasi lama tidak berlaku lagi.
+        if ($emailGanti) {
+            $set[]                = 'email = :email';
+            $set[]                = 'email_verified_at = NULL';
+            $params[':email']     = $email;
+        }
+
+        $stmt = $pdo->prepare('UPDATE users SET ' . implode(', ', $set) . ' WHERE id = :id');
+        $stmt->execute($params);
+
+        return [
+            'email_ganti' => $emailGanti,
+            'email'       => $emailGanti ? $email : $emailLama,
+        ];
+    }
+
+    private static function emailBaru(string $email, bool $wajib): ?string {
+        $email = strtolower(trim($email));
+        if ($email === '') {
+            if ($wajib) {
+                throw new ApiException('Email wajib diisi.');
+            }
+            return null;
+        }
+        if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new ApiException('Format email tidak valid.');
+        }
+        return $email;
+    }
+
+    /**
+     * Kirim email verifikasi setelah transaksi akun selesai. Kegagalan email
+     * tidak membatalkan pembuatan/perubahan akun.
+     */
+    private static function kirimVerifikasiBilaPerlu(array $hasil, string $nama): void {
+        $userId = (int) ($hasil['user_id'] ?? 0);
+        $email  = (string) ($hasil['email'] ?? '');
+
+        if ($userId < 1 || $email === '' || empty($hasil['email_ganti'])) {
+            return;
+        }
+
+        try {
+            $token = EmailTokenService::issue(
+                $userId,
+                EmailTokenService::VERIFIKASI_EMAIL,
+                24 * 3600,
+                $email
+            );
+            MailService::kirimVerifikasiEmail(
+                $email,
+                $nama,
+                app_url('auth/verifikasi-email.php?token=' . rawurlencode($token))
+            );
+        } catch (Throwable $e) {
+            error_log('[datamaster-email] ' . $e->getMessage());
         }
     }
 

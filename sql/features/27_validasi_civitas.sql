@@ -65,14 +65,23 @@ RETURNS TABLE (nama VARCHAR, status_civitas VARCHAR, unit VARCHAR, sudah_terdaft
        AND c.status_keanggotaan = 'aktif';
 $$ LANGUAGE sql STABLE;
 
+-- Signature lama (tanpa email) dibuang agar tidak tertinggal sebagai overload.
+DROP FUNCTION IF EXISTS fn_registrasi_pasien(VARCHAR, DATE, VARCHAR, VARCHAR);
+
 CREATE OR REPLACE FUNCTION fn_registrasi_pasien(
-    p_nim_nip VARCHAR, p_tanggal_lahir DATE, p_username VARCHAR, p_password_hash VARCHAR
+    p_nim_nip VARCHAR, p_tanggal_lahir DATE, p_username VARCHAR,
+    p_password_hash VARCHAR, p_email VARCHAR
 ) RETURNS BIGINT AS $$
 DECLARE
     c        data_civitas%ROWTYPE;
     v_user   BIGINT;
     v_pasien BIGINT;
+    v_email  VARCHAR(254) := LOWER(BTRIM(COALESCE(p_email, '')));
 BEGIN
+    IF v_email = '' OR LENGTH(v_email) > 254 OR POSITION('@' IN v_email) <= 1 THEN
+        RAISE EXCEPTION 'Format email tidak valid';
+    END IF;
+
     SELECT * INTO c
       FROM data_civitas
      WHERE nim_nip = p_nim_nip
@@ -90,8 +99,8 @@ BEGIN
         RAISE EXCEPTION 'NIM/NIP ini sudah memiliki akun. Silakan login atau hubungi admin';
     END IF;
 
-    INSERT INTO users (username, password_hash, role)
-    VALUES (p_username, p_password_hash, 'pasien')
+    INSERT INTO users (username, password_hash, email, role)
+    VALUES (p_username, p_password_hash, v_email, 'pasien')
     RETURNING id INTO v_user;
 
     IF v_pasien IS NULL THEN

@@ -31,6 +31,21 @@ function url(string $path = ''): string {
     return BASE_URL . '/' . ltrim($path, '/');
 }
 
+// URL absolut untuk tautan yang dikirim lewat email. APP_URL diisi origin
+// (mis. https://sipoli.example.com) tanpa path aplikasi; path subfolder tetap
+// ditambahkan lewat APP_BASE_URL.
+function app_url(string $path = ''): string {
+    $base = rtrim((string) getenv('APP_URL'), '/');
+    if ($base === '') {
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        $host  = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $base  = ($https ? 'https' : 'http') . '://' . $host;
+    }
+
+    return $base . url($path);
+}
+
 function redirect(string $path): void {
     header('Location: ' . url($path));
     exit;

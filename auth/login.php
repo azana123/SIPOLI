@@ -72,6 +72,9 @@ $success = flash_pull('success');
                         </div>
                     </div>
                 </div>
+                <div class="mb-5 text-right">
+                    <a href="./forgot-password.php" class="text-sm text-primary hover:text-primary-700 underline">Lupa password?</a>
+                </div>
                 <button class="bg-primary hover:bg-primary-600 py-3 rounded-full w-full text-page" type="submit">Login</button>
             </form>
             <div class="mt-2">

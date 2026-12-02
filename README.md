@@ -159,7 +159,9 @@ Untuk Neon, cukup isi `DB_HOST` dengan alamat pooler dan `DB_SSLMODE=require`. J
 
 ## Alur aplikasi
 
-**Portal dan autentikasi.** `index.php` dapat dilihat tanpa login dan menampilkan jadwal serta dokter yang tersedia. Login dilakukan lewat `auth/login.php`. Setelah login, admin diarahkan ke `admin/dashboard.php`, dokter ke `dokter/dashboard.php`, dan pasien kembali ke `index.php`. Registrasi pasien membutuhkan NIM/NIP dan tanggal lahir yang cocok dengan data civitas.
+**Portal dan autentikasi.** `index.php` dapat dilihat tanpa login dan menampilkan jadwal serta dokter yang tersedia. Login dilakukan lewat `auth/login.php`. Setelah login, admin diarahkan ke `admin/dashboard.php`, dokter ke `dokter/dashboard.php`, dan pasien kembali ke `index.php`. Registrasi pasien membutuhkan NIM/NIP, tanggal lahir yang cocok dengan data civitas, dan email aktif.
+
+**Verifikasi email dan reset password.** Setelah registrasi, SIPOLI mengirim tautan verifikasi 24 jam lewat PHPMailer/SMTP. Verifikasi bersifat informatif: akun yang belum terverifikasi tetap bisa login, dan banner pengingat di halaman akun menyediakan tombol kirim ulang (dibatasi sekali per 5 menit). Email dokter/admin yang dibuat lewat datamaster juga dikirimi tautan verifikasi; mengubah email akan mereset status verifikasi. Halaman `auth/forgot-password.php` mengirim tautan reset 60 menit, dan password baru hanya dibuat di `auth/reset-password.php` — password tidak pernah dikirim lewat email. Token disimpan sebagai hash SHA-256 di `user_tokens`, sekali pakai, dan permintaan baru membatalkan token lama.
 
 **Admin.** Mengelola datamaster (pasien, tenaga layanan, poli, admin), membuat dan mempublikasikan jadwal, memantau reservasi, melakukan check-in, mencatat respons konfirmasi H-1, mengelola obat dan resep, serta mengirim pengumuman.
 
@@ -289,6 +291,10 @@ APP_ENV=development
 # Jika diakses lewat subfolder, misalnya http://localhost/SIPOLI, isi /SIPOLI.
 APP_BASE_URL=
 
+# Origin publik aplikasi untuk tautan di email. Isi tanpa path, misalnya
+# https://sipoli.example.com. Jika kosong, aplikasi memakai host request.
+APP_URL=
+
 # ----------------------------------------------------------------------
 # Database PostgreSQL
 # ----------------------------------------------------------------------
@@ -310,9 +316,28 @@ DB_SSLMODE=prefer
 # Token untuk menjalankan cron/pagi.php dan cron/malam.php dari CLI.
 # Gunakan string acak yang panjang, misalnya: openssl rand -hex 32
 CRON_TOKEN=ganti_dengan_token_acak_panjang
+
+# ----------------------------------------------------------------------
+# Email (PHPMailer / SMTP)
+# ----------------------------------------------------------------------
+# Dipakai untuk verifikasi email dan reset password. Contoh untuk Gmail:
+# host smtp.gmail.com, port 587, enkripsi tls, dan App Password sebagai
+# MAIL_PASSWORD. Jangan commit nilai asli ke repository.
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=alamat@smtp.example.com
+MAIL_PASSWORD=ganti_dengan_app_password
+# tls | ssl | none
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=no-reply@sipoli.example.com
+MAIL_FROM_NAME=SIPOLI
+# 0 untuk produksi, 1-3 hanya saat men-debug koneksi SMTP.
+MAIL_DEBUG=0
 ```
 
-`Dockerfile` memakai build dua tahap. Tahap Node memasang dependensi dan membangun `assets/css/style.css` dari `assets/css/input.css`. Tahap runtime memakai `php:8.3-apache`, memasang ekstensi `pdo_pgsql`, `mbstring`, dan `calendar`, lalu menyalin kode aplikasi beserta CSS hasil build dan `flowbite.min.js` yang dibutuhkan halaman.
+Untuk pengembangan lokal, jalankan `composer install` agar PHPMailer tersedia di `vendor/`. Tanpa konfigurasi `MAIL_*`, akun tetap bisa dibuat dan login tetap berjalan; hanya email verifikasi/reset yang gagal dikirim.
+
+`Dockerfile` memakai build tiga tahap. Tahap Node memasang dependensi dan membangun `assets/css/style.css` dari `assets/css/input.css`. Tahap Composer memasang PHPMailer dari `composer.lock`. Tahap runtime memakai `php:8.3-apache`, memasang ekstensi `pdo_pgsql`, `mbstring`, dan `calendar`, lalu menyalin kode aplikasi beserta CSS hasil build, `flowbite.min.js`, dan `vendor/` yang dibutuhkan halaman.
 
 ```bash
 docker build -t sipoli .
@@ -325,6 +350,13 @@ docker run -p 8080:80 \
   -e DB_USER=... \
   -e DB_PASSWORD=... \
   -e DB_SSLMODE=require \
+  -e APP_URL=https://sipoli.example.com \
+  -e MAIL_HOST=smtp.gmail.com \
+  -e MAIL_PORT=587 \
+  -e MAIL_USERNAME=... \
+  -e MAIL_PASSWORD=... \
+  -e MAIL_ENCRYPTION=tls \
+  -e MAIL_FROM_ADDRESS=no-reply@sipoli.example.com \
   sipoli
 ```
 
@@ -354,6 +386,8 @@ Konsekuensi free tier yang perlu diingat:
 - Status antrean dan reservasi saling sinkron.
 - Perubahan stok obat tercatat di `log_stok_obat`.
 - Login gagal lima kali mengunci akun selama 15 menit.
+- Email unik tanpa membedakan huruf besar/kecil. Akun lama tanpa email tetap boleh ada; pasien yang mendaftar sendiri serta dokter/admin baru wajib memiliki email.
+- Token verifikasi email berlaku 24 jam dan token reset password 60 menit. Keduanya sekali pakai.
 - Job pagi membatalkan reservasi yang tidak dikonfirmasi, membuat antrean, dan mengirim pengingat.
 
 ## Troubleshooting
@@ -368,4 +402,7 @@ Konsekuensi free tier yang perlu diingat:
 | Koneksi lokal gagal dengan pesan `invalid command-line argument ... endpoint` | Hapus opsi `endpoint` yang ditambahkan manual; koneksi lokal tidak memerlukannya. |
 | Koneksi Neon gagal dengan `Inconsistent project name inferred from SNI ... and project option` | Hapus `options=endpoint=...` dari DSN dan jangan isi variabel endpoint apa pun. Proxy Neon sudah mengenali project dari SNI `DB_HOST`. |
 | Redirect salah saat di subfolder | Isi `APP_BASE_URL` di `.env` dengan prefix yang benar, misalnya `/SIPOLI`. |
+| Tautan di email mengarah ke host yang salah | Isi `APP_URL` dengan origin publik aplikasi, misalnya `https://sipoli.example.com`, tanpa path. |
+| `PHPMailer belum terpasang` | Jalankan `composer install` (lokal) atau pastikan tahap Composer pada `Dockerfile` berhasil. |
+| Email verifikasi/reset tidak terkirim | Periksa `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, kredensial SMTP, dan folder spam. Sementara itu akun tetap bisa login dan memakai tautan lupa password setelah SMTP diperbaiki. |
 | Cron Gagal: token tidak valid | Pastikan argumen cron sama persis dengan `CRON_TOKEN` di lingkungan yang dipakai script. |

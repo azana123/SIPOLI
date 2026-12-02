@@ -97,6 +97,8 @@ $formattedDate = $hariIndoNav[(int) date('N', $tsNav)] . ', ' . (int) date('j', 
     </div>
 </nav>
 
+<?php require_once __DIR__ . '/../../components/email-verification-banner.php'; ?>
+
 <?php require_once __DIR__ . '/form-pasien-offline.php'; ?>
 <script>
     window.APP_ROOT = <?= json_encode(rtrim((string) getenv('APP_BASE_URL'), '/')) ?>;

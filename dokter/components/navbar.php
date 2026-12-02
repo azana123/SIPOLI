@@ -90,6 +90,9 @@ $formattedDate = $hariIndoNav[(int) date('N', $tsNav)] . ', ' . (int) date('j', 
         </div>
     </div>
 </nav>
+
+<?php require_once __DIR__ . '/../../components/email-verification-banner.php'; ?>
+
 <script>
     window.APP_ROOT = <?= json_encode(rtrim((string) getenv('APP_BASE_URL'), '/')) ?>;
 </script>

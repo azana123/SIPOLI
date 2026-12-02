@@ -75,6 +75,7 @@ function api_exception_payload(Throwable $e): array {
 function api_pesan_duplikat(string $mentah): string {
     return match (true) {
         str_contains($mentah, 'users_username_key')      => 'Username sudah digunakan akun lain.',
+        str_contains($mentah, 'idx_users_email_lower')   => 'Email sudah dipakai akun lain.',
         str_contains($mentah, 'dokter_no_str_key')       => 'Nomor STR sudah terdaftar.',
         str_contains($mentah, 'admin_nim_nip_key')       => 'NIM/NIP sudah terdaftar sebagai Admin.',
         str_contains($mentah, 'pasien_nim_nip_key')      => 'Pasien dengan NIM/NIP tersebut sudah terdaftar.',

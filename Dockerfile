@@ -15,7 +15,21 @@ COPY . .
 RUN npx tailwindcss -i ./assets/css/input.css -o ./assets/css/style.css --minify
 
 # ----------------------------------------------------------------------
-# Tahap 2: runtime
+# Tahap 2: dependensi PHP (PHPMailer) lewat Composer
+# ----------------------------------------------------------------------
+FROM composer:2 AS vendor
+
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install \
+      --no-dev \
+      --no-interaction \
+      --no-progress \
+      --prefer-dist \
+      --optimize-autoloader
+
+# ----------------------------------------------------------------------
+# Tahap 3: runtime
 # ----------------------------------------------------------------------
 FROM php:8.3-apache
 
@@ -37,6 +51,7 @@ RUN echo 'ServerName localhost' >> /etc/apache2/apache2.conf
 
 WORKDIR /var/www/html
 COPY . /var/www/html/
+COPY --from=vendor /app/vendor /var/www/html/vendor
 
 # Halaman-halaman memuat /node_modules/flowbite/dist/flowbite.min.js.
 # Sertakan tepat file itu saja (tanpa membawa seluruh node_modules).

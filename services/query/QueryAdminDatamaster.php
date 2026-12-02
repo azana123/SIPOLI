@@ -83,7 +83,7 @@ final class QueryAdminDatamaster {
 
     public static function ed2(array $params) {
         $stmt = db()->prepare("
-                SELECT d.*, u.username
+                SELECT d.*, u.username, u.email, u.email_verified_at
                 FROM dokter d
                 JOIN users u ON d.user_id = u.id
                 WHERE d.id = :id
@@ -113,7 +113,7 @@ final class QueryAdminDatamaster {
 
     public static function ed4(array $params) {
         $stmt = db()->prepare("
-                SELECT a.*, u.username, dc.status_civitas, dc.tanggal_lahir, dc.jenis_kelamin
+                SELECT a.*, u.username, u.email, u.email_verified_at, dc.status_civitas, dc.tanggal_lahir, dc.jenis_kelamin
                 FROM admin a
                 JOIN users u ON a.user_id = u.id
                 LEFT JOIN data_civitas dc ON a.nim_nip = dc.nim_nip

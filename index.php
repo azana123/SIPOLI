@@ -99,6 +99,8 @@ if ($apakahLogin) {
             </div>
         </header>
 
+        <?php require_once __DIR__ . '/components/email-verification-banner.php'; ?>
+
         <!-- Desktop Hero Section (Absolute Background) -->
         <section class="hidden md:block w-full h-[80vh]">
             <div id="controls-carousel-desktop" class="relative w-full h-full" data-carousel="static">

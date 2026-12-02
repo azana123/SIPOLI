@@ -3,6 +3,7 @@ $isEditDokterOpen = !empty($editDokter);
 $edId       = (int) ($editDokter['id'] ?? 0);
 $edNama     = $editDokter['nama'] ?? '';
 $edUsername = $editDokter['username'] ?? '';
+$edEmail    = $editDokter['email'] ?? '';
 $edPoliId   = (int) ($editDokter['poli_id'] ?? 0);
 $edProfesi  = $editDokter['profesi'] ?? 'dokter umum';
 $edStr      = $editDokter['no_str'] ?? '';
@@ -78,6 +79,16 @@ $edHp       = $editDokter['no_hp'] ?? '';
                     <div>
                         <label for="dok_username" class="block mb-2 text-sm font-medium text-gray-600">Username Login *</label>
                         <input type="text" id="dok_username" name="username" value="<?= e($edUsername) ?>" placeholder="Contoh: dr.andi" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5" required>
+                    </div>
+
+                    <div>
+                        <label for="dok_email" class="block mb-2 text-sm font-medium text-gray-600">
+                            Email <?= $isEditDokterOpen ? '(Opsional)' : '*' ?>
+                        </label>
+                        <input type="email" id="dok_email" name="email" maxlength="254" value="<?= e($edEmail) ?>" placeholder="nama@polinema.ac.id" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5" <?= $isEditDokterOpen ? '' : 'required' ?>>
+                        <p class="mt-1 text-xs text-gray-500">
+                            <?= $isEditDokterOpen ? 'Kosongkan jika tidak ingin mengubah email.' : 'Tautan verifikasi dikirim ke email ini.' ?>
+                        </p>
                     </div>
 
                     <div>

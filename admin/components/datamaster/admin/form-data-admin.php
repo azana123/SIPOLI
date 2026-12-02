@@ -4,6 +4,7 @@ $eaId       = (int) ($editAdmin['id'] ?? 0);
 $eaNim      = $editAdmin['nim_nip'] ?? '';
 $eaNama     = $editAdmin['nama'] ?? '';
 $eaUsername = $editAdmin['username'] ?? '';
+$eaEmail    = $editAdmin['email'] ?? '';
 $eaHp       = $editAdmin['no_hp'] ?? '';
 $eaSuper    = !empty($editAdmin['is_super']);
 ?>
@@ -61,6 +62,16 @@ $eaSuper    = !empty($editAdmin['is_super']);
                     <div>
                         <label for="adm_username" class="block mb-2 text-sm font-medium text-gray-600">Username Login *</label>
                         <input type="text" id="adm_username" name="username" value="<?= e($eaUsername) ?>" placeholder="Contoh: admin.sipoli" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5" required>
+                    </div>
+
+                    <div>
+                        <label for="adm_email" class="block mb-2 text-sm font-medium text-gray-600">
+                            Email <?= $isEditAdminOpen ? '(Opsional)' : '*' ?>
+                        </label>
+                        <input type="email" id="adm_email" name="email" maxlength="254" value="<?= e($eaEmail) ?>" placeholder="nama@polinema.ac.id" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5" <?= $isEditAdminOpen ? '' : 'required' ?>>
+                        <p class="mt-1 text-xs text-gray-500">
+                            <?= $isEditAdminOpen ? 'Kosongkan jika tidak ingin mengubah email.' : 'Tautan verifikasi dikirim ke email ini.' ?>
+                        </p>
                     </div>
 
                     <div>
