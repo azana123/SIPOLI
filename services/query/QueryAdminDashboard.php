@@ -35,7 +35,8 @@ final class QueryAdminDashboard {
                        (SELECT COUNT(*) FROM reservasi r
                          WHERE r.jadwal_id = j.id AND r.status <> 'dibatalkan') AS terpakai
                   FROM jadwal j
-                 WHERE j.tanggal = fn_today() AND j.status <> 'tutup'
+                 WHERE j.tanggal = fn_today()
+                   AND fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) <> 'selesai'
           ) x ON x.poli_id = po.id
          WHERE po.butuh_reservasi
          GROUP BY po.id, po.nama

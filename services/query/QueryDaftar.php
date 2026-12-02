@@ -106,12 +106,13 @@ final class QueryDaftar {
             $where[] = "j.poli_id = :poli_id";
             $params[':poli_id'] = (int) $f['poli_id'];
         }
+        $statusEfektif = QueryAdminJadwal::statusEfektifSql('j');
         $status = $f['status'] ?? '';
-        if (in_array($status, ['buka', 'penuh', 'tutup'], true)) {
-            $where[] = "j.status = :status";
+        if (in_array($status, ['buka', 'penuh', 'tutup', 'selesai'], true)) {
+            $where[] = "{$statusEfektif} = :status";
             $params[':status'] = $status;
         } elseif ($status === '') {
-            $where[] = "j.status <> 'tutup'";
+            $where[] = "{$statusEfektif} <> 'tutup'";
         }
 
         $sql = "
@@ -119,6 +120,7 @@ final class QueryDaftar {
                 j.id, j.poli_id, p.nama AS nama_poli, p.butuh_reservasi, p.kuota_harian,
                 j.dokter_id, d.nama AS nama_dokter, d.profesi,
                 j.tanggal, j.jam_mulai, j.jam_selesai, j.kuota, j.status, j.dipublikasi,
+                {$statusEfektif} AS status_efektif,
                 (
                     SELECT COUNT(*) FROM reservasi r
                     WHERE r.jadwal_id = j.id AND r.status <> 'dibatalkan'
@@ -132,7 +134,7 @@ final class QueryDaftar {
             JOIN poli p ON p.id = j.poli_id
             LEFT JOIN dokter d ON d.id = j.dokter_id
             WHERE " . implode(' AND ', $where) . "
-            ORDER BY (j.status = 'tutup') ASC, j.jam_mulai ASC, j.poli_id ASC
+            ORDER BY ({$statusEfektif} IN ('tutup', 'selesai')) ASC, j.jam_mulai ASC, j.poli_id ASC
         ";
         $stmt = db()->prepare($sql);
         $stmt->execute($params);

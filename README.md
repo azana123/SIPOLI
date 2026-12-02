@@ -165,7 +165,7 @@ Untuk Neon, cukup isi `DB_HOST` dengan alamat pooler dan `DB_SSLMODE=require`. J
 
 **Pasien.** Melihat jadwal, membuat reservasi, mengubah jadwal (maksimal sekali), membatalkan reservasi, mengonfirmasi kehadiran, dan melihat notifikasi.
 
-**Kunjungan langsung (walk-in).** Untuk poli umum, admin dapat mendaftarkan pasien yang belum memiliki akun lewat form pasien offline. Data pasien dibuat lebih dulu tanpa `user_id`, lalu langsung dibuatkan antrean. Saat pasien melakukan registrasi, `fn_registrasi_pasien()` mencocokkan NIM/NIP dan tanggal lahir dengan data civitas, lalu menautkan akun baru ke data pasien yang sudah ada. Seluruh riwayat antrean dan pemeriksaan otomatis melekat.
+**Kunjungan langsung (walk-in).** Untuk poli umum, admin dapat mendaftarkan pasien yang belum memiliki akun lewat form pasien offline. Pendaftaran hanya dapat dilakukan pada hari H dan di dalam jam layanan jadwal yang sedang berlangsung; jadwal yang sudah tutup tidak dapat dipakai. Data pasien dibuat lebih dulu tanpa `user_id`, lalu langsung dibuatkan antrean. Saat pasien melakukan registrasi, `fn_registrasi_pasien()` mencocokkan NIM/NIP dan tanggal lahir dengan data civitas, lalu menautkan akun baru ke data pasien yang sudah ada. Seluruh riwayat antrean dan pemeriksaan otomatis melekat.
 
 **Hari pelayanan.** Job pagi membatalkan reservasi yang tidak dikonfirmasi, membuat antrean dari reservasi terkonfirmasi, mengirim pengingat H-1, dan memeriksa obat kadaluarsa. Job malam menutup hari. Dokter mencatat hasil pemeriksaan pada antrean dengan status draf atau selesai.
 
@@ -348,6 +348,8 @@ Konsekuensi free tier yang perlu diingat:
 
 - Reservasi hanya untuk H-7 s.d. H-1, jadwal harus dipublikasikan, kuota dicek dengan lock.
 - Satu pasien hanya satu reservasi aktif per jadwal; reschedule maksimal sekali.
+- Antrean walk-in hanya dapat dibuat pada hari H, di dalam jam layanan jadwal, dan jadwal tidak boleh berstatus tutup.
+- Jadwal yang sudah melewati jam selesai otomatis ditampilkan sebagai Selesai, tidak dihitung sebagai jadwal aktif, dan baru aktif kembali bila tanggal/jamnya diubah ke waktu yang akan datang. Status tersimpan tetap `buka/penuh/tutup`; `selesai` adalah status efektif yang dihitung `fn_status_efektif_jadwal()`, sehingga tidak memicu pembatalan reservasi seperti penutupan manual.
 - Nomor reservasi dan antrean dibuat otomatis.
 - Status antrean dan reservasi saling sinkron.
 - Perubahan stok obat tercatat di `log_stok_obat`.

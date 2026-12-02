@@ -55,7 +55,10 @@ CREATE OR REPLACE FUNCTION fn_hitung_status_jadwal(p_jadwal_id BIGINT) RETURNS V
                 AND (SELECT COUNT(*) FROM reservasi r
                       WHERE r.jadwal_id = j.id AND r.status <> 'dibatalkan') >= j.kuota
                THEN 'penuh' ELSE 'buka' END
-     WHERE j.id = p_jadwal_id AND j.status <> 'tutup';
+     WHERE j.id = p_jadwal_id
+       AND j.status <> 'tutup'
+       -- Jangan buka kembali jadwal yang waktunya sudah lewat.
+       AND fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) <> 'selesai';
 $$ LANGUAGE sql;
 
 -- C. Kuota diubah -> status ikut diperbarui

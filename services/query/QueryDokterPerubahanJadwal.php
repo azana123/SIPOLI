@@ -14,6 +14,7 @@ final class QueryDokterPerubahanJadwal {
             WHERE j.dokter_id = :dok_id
               AND j.tanggal >= fn_today()
               AND j.status <> 'tutup'
+              AND fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) <> 'selesai'
             ORDER BY j.tanggal ASC, j.jam_mulai ASC
             LIMIT 14
         ");

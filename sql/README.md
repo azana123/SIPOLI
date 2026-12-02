@@ -64,7 +64,7 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 
 | # | File | Isi |
 |---|---|---|
-| 0 | `00_common.sql` | Extension btree_gist, fn_set_updated_at, fn_today |
+| 0 | `00_common.sql` | Extension btree_gist, fn_set_updated_at, fn_today, fn_status_efektif_jadwal |
 | 1 | `tables/01_users.sql` | users: akun login semua peran |
 | 2 | `tables/02_poli.sql` | poli: Umum, Gigi, Konseling |
 | 3 | `tables/03_pasien.sql` | pasien: data pasien civitas akademika |
@@ -96,7 +96,7 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 | 29 | `features/11_reservasi_konfirmasi.sql` | Konfirmasi kehadiran pasien |
 | 30 | `features/12_reservasi_reschedule.sql` | Reschedule reservasi (maksimal 1x) |
 | 31 | `features/13_antrean_nomor_otomatis.sql` | Nomor antrean otomatis per poli per hari |
-| 32 | `features/14_antrean_validasi.sql` | Validasi pembuatan antrean + guard transisi status |
+| 32 | `features/14_antrean_validasi.sql` | Validasi pembuatan antrean (termasuk jam layanan walk-in) + guard transisi status |
 | 33 | `features/15_antrean_sinkron_reservasi.sql` | Status antrean -> status reservasi (hadir / tidak_hadir) |
 | 34 | `features/16_antrean_panggil.sql` | Panggil pasien berikutnya untuk satu dokter |
 | 35 | `features/17_pemeriksaan_validasi.sql` | Validasi pemeriksaan (antrean, dokter, data turunan) |

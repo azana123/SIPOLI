@@ -13,35 +13,37 @@ final class PasienOfflineService {
         }
 
         return api_transaction(static function (PDO $pdo) use ($nimNip, $noHp, $poliId, $adminId): array {
+            $stmtPoli = $pdo->prepare('SELECT nama, butuh_reservasi FROM poli WHERE id = :id');
+            $stmtPoli->execute([':id' => $poliId]);
+            $poli = $stmtPoli->fetch();
+
+            if (!$poli) {
+                throw new ApiException('Poli tidak ditemukan.');
+            }
+            if ($poli['butuh_reservasi']) {
+                throw new ApiException('Poli ini hanya melayani pasien dengan reservasi.');
+            }
+
             $stmtJadwal = $pdo->prepare("
                 SELECT j.id AS jadwal_id, j.dokter_id, p.nama AS nama_poli
                 FROM jadwal j
                 JOIN poli p ON p.id = j.poli_id
-                WHERE j.poli_id = :poli AND j.tanggal = fn_today() AND j.status <> 'tutup'
-                ORDER BY (
-                    (NOW() AT TIME ZONE 'Asia/Jakarta')::time BETWEEN j.jam_mulai AND j.jam_selesai
-                ) DESC, j.jam_mulai ASC
+                WHERE j.poli_id = :poli
+                  AND j.tanggal = fn_today()
+                  AND j.status <> 'tutup'
+                  AND (NOW() AT TIME ZONE 'Asia/Jakarta')::time >= j.jam_mulai
+                  AND (NOW() AT TIME ZONE 'Asia/Jakarta')::time <  j.jam_selesai
+                ORDER BY j.jam_mulai ASC
                 LIMIT 1
             ");
             $stmtJadwal->execute([':poli' => $poliId]);
             $jadwal = $stmtJadwal->fetch();
 
             if (!$jadwal) {
-                $info = $pdo->prepare('SELECT nama FROM poli WHERE id = :id');
-                $info->execute([':id' => $poliId]);
-                $baru = $pdo->prepare("
-                    INSERT INTO jadwal (poli_id, dokter_id, tanggal, jam_mulai, jam_selesai, kuota, status, dipublikasi)
-                    VALUES (:poli, NULL, fn_today(), '08:00', '16:00', NULL, 'buka', TRUE)
-                    ON CONFLICT (poli_id, tanggal, jam_mulai) DO UPDATE SET status = 'buka'
-                    RETURNING id AS jadwal_id, dokter_id
-                ");
-                $baru->execute([':poli' => $poliId]);
-                $jadwalBaru = $baru->fetch();
-                $jadwal = [
-                    'jadwal_id' => $jadwalBaru['jadwal_id'],
-                    'dokter_id' => $jadwalBaru['dokter_id'],
-                    'nama_poli' => $info->fetchColumn() ?: 'Poli Umum',
-                ];
+                throw new ApiException(
+                    'Tidak ada jadwal ' . $poli['nama'] . ' yang sedang berlangsung saat ini. ' .
+                    'Pendaftaran walk-in hanya dapat dilakukan pada jam layanan.'
+                );
             }
 
             $stmtPs = $pdo->prepare("

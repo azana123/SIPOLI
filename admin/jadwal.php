@@ -87,10 +87,18 @@ try {
     $stmtStats = QueryAdminJadwal::stats([':tanggal' => $filterTanggal]);
     $allDaySchedules = $stmtStats->fetchAll();
 
-    $statTotalJadwal = count($allDaySchedules);
+    $statTotalJadwal = 0;
     $penuhDetails    = [];
 
     foreach ($allDaySchedules as $s) {
+        $statusEfektif = $s['status_efektif'] ?? $s['status'];
+
+        // Sesi yang sudah lewat tidak lagi dihitung sebagai jadwal aktif.
+        if ($statusEfektif === 'selesai') {
+            continue;
+        }
+
+        $statTotalJadwal++;
         if ($s['dipublikasi']) {
             $statDipublikasi++;
         }
@@ -101,7 +109,7 @@ try {
             $statKuotaTerisi += $terisi;
             $statKuotaSisa   += max(0, $kuotaMax - $terisi);
         }
-        if ($s['status'] === 'penuh') {
+        if ($statusEfektif === 'penuh') {
             $statJadwalPenuh++;
             $penuhDetails[] = $s['nama_poli'] . ' · ' . (int) $s['rsv_aktif'] . ' dari ' . (int) $s['kuota'] . ' pasien';
         }
@@ -146,7 +154,8 @@ $poliUnikTabel  = count(array_unique(array_column($jadwalRows, 'poli_id')));
 $tabelTerisiSum = 0;
 $tabelKuotaSum  = 0;
 foreach ($jadwalRows as $r) {
-    if ($r['kuota'] !== null && $r['status'] !== 'tutup') {
+    $statusEfektif = $r['status_efektif'] ?? $r['status'];
+    if ($r['kuota'] !== null && !in_array($statusEfektif, ['tutup', 'selesai'], true)) {
         $tabelTerisiSum += (int) $r['terisi_reservasi'];
         $tabelKuotaSum  += (int) $r['kuota'];
     }
@@ -274,11 +283,12 @@ foreach ($jadwalRows as $r) {
                         <div>
                             <label for="filter-status" class="block mb-1 text-xs font-medium text-gray-500">Status</label>
                             <select id="filter-status" name="status" onchange="this.form.submit()" class="block w-full p-2.5 border border-gray-300 text-gray-900 text-sm rounded-base focus:ring-primary-500 focus:border-primary-500 bg-white">
-                                <option value="" <?= $filterStatus === '' ? 'selected' : '' ?>>Semua jadwal aktif</option>
+                                <option value="" <?= $filterStatus === '' ? 'selected' : '' ?>>Semua jadwal (kecuali tutup)</option>
                                 <option value="buka" <?= $filterStatus === 'buka' ? 'selected' : '' ?>>Tersedia (Buka)</option>
                                 <option value="penuh" <?= $filterStatus === 'penuh' ? 'selected' : '' ?>>Penuh</option>
-                                <option value="tutup" <?= $filterStatus === 'tutup' ? 'selected' : '' ?>>Ditutup</option>
-                                <option value="semua" <?= $filterStatus === 'semua' ? 'selected' : '' ?>>Semua (Termasuk Tutup)</option>
+                                <option value="selesai" <?= $filterStatus === 'selesai' ? 'selected' : '' ?>>Selesai (Lewat)</option>
+                                <option value="tutup" <?= $filterStatus === 'tutup' ? 'selected' : '' ?>>Nonaktif / Tutup</option>
+                                <option value="semua" <?= $filterStatus === 'semua' ? 'selected' : '' ?>>Semua (Termasuk Nonaktif)</option>
                             </select>
                         </div>
                         <div class="flex items-center gap-3">
@@ -321,7 +331,11 @@ foreach ($jadwalRows as $r) {
                                         $terisiAntrean = (int) $row['terisi_antrean'];
                                         $persen        = ($kuotaMax && $kuotaMax > 0) ? min(100, round(($terisiRsv / $kuotaMax) * 100)) : 0;
                                         $sisaKuota     = ($kuotaMax !== null) ? max(0, $kuotaMax - $terisiRsv) : null;
-                                        $isTutup       = ($row['status'] === 'tutup');
+                                        $statusEfektif = $row['status_efektif'] ?? $row['status'];
+                                        $isTutup       = ($statusEfektif === 'tutup');
+                                        $isSelesai     = ($statusEfektif === 'selesai');
+                                        $isPenuh       = ($statusEfektif === 'penuh');
+                                        $isNonaktif    = $isTutup || $isSelesai;
 
                                         $baseQuery = http_build_query([
                                             'tanggal' => $filterTanggal,
@@ -329,7 +343,7 @@ foreach ($jadwalRows as $r) {
                                             'status'  => $filterStatus,
                                         ]);
                                         ?>
-                                        <tr class="<?= $isTutup ? 'bg-gray-50 opacity-60' : 'bg-white hover:bg-gray-50/60' ?> transition-colors">
+                                        <tr class="<?= $isNonaktif ? 'bg-gray-50 opacity-60' : 'bg-white hover:bg-gray-50/60' ?> transition-colors">
                                             <td class="px-4 py-4">
                                                 <?php if (!empty($row['nama_dokter'])): ?>
                                                     <div class="font-bold text-gray-900"><?= e($row['nama_dokter']) ?></div>
@@ -346,14 +360,14 @@ foreach ($jadwalRows as $r) {
                                             </td>
                                             <td class="px-4 py-4">
                                                 <?php if ($kuotaMax !== null): ?>
-                                                    <div class="font-bold <?= $row['status'] === 'penuh' ? 'text-red-600' : 'text-gray-900' ?> text-sm mb-1">
+                                                    <div class="font-bold <?= $isPenuh ? 'text-red-600' : 'text-gray-900' ?> text-sm mb-1">
                                                         <?= $terisiRsv ?>/<?= $kuotaMax ?> terisi
                                                     </div>
                                                     <div class="w-full bg-gray-200 rounded-full h-1.5 mb-1 max-w-[120px]">
-                                                        <div class="<?= $row['status'] === 'penuh' ? 'bg-red-500' : 'bg-primary-500' ?> h-1.5 rounded-full" style="width: <?= $persen ?>%"></div>
+                                                        <div class="<?= $isPenuh ? 'bg-red-500' : 'bg-primary-500' ?> h-1.5 rounded-full" style="width: <?= $persen ?>%"></div>
                                                     </div>
                                                     <div class="text-xs text-gray-500">
-                                                        <?= $isTutup ? 'Jadwal ditutup' : ($sisaKuota > 0 ? $sisaKuota . ' kuota tersedia' : 'Kuota penuh') ?>
+                                                        <?= $isTutup ? 'Jadwal ditutup' : ($isSelesai ? 'Waktu layanan telah berakhir' : ($sisaKuota > 0 ? $sisaKuota . ' kuota tersedia' : 'Kuota penuh')) ?>
                                                     </div>
                                                 <?php else: ?>
                                                     <div class="font-bold text-gray-900 text-sm mb-1">Tanpa batas</div>
@@ -361,15 +375,17 @@ foreach ($jadwalRows as $r) {
                                                 <?php endif; ?>
                                             </td>
                                             <td class="px-4 py-4">
-                                                <?php if ($row['status'] === 'buka'): ?>
+                                                <?php if ($statusEfektif === 'buka'): ?>
                                                     <span class="inline-flex items-center px-2.5 py-1 mb-1 text-emerald-700 text-xs font-semibold rounded-base bg-emerald-50 border border-emerald-200">Tersedia</span>
-                                                <?php elseif ($row['status'] === 'penuh'): ?>
+                                                <?php elseif ($statusEfektif === 'penuh'): ?>
                                                     <span class="inline-flex items-center px-2.5 py-1 mb-1 text-red-800 text-xs font-semibold rounded-base bg-red-100">Penuh</span>
+                                                <?php elseif ($statusEfektif === 'selesai'): ?>
+                                                    <span class="inline-flex items-center px-2.5 py-1 mb-1 text-gray-700 text-xs font-semibold rounded-base bg-gray-100 border border-gray-200">Selesai</span>
                                                 <?php else: ?>
-                                                    <span class="inline-flex items-center px-2.5 py-1 mb-1 text-gray-700 text-xs font-semibold rounded-base bg-gray-200">Tutup</span>
+                                                    <span class="inline-flex items-center px-2.5 py-1 mb-1 text-gray-700 text-xs font-semibold rounded-base bg-gray-200">Nonaktif</span>
                                                 <?php endif; ?>
                                                 <div class="text-xs text-gray-500">
-                                                    <?= $row['dipublikasi'] ? 'Dipublikasikan' : 'Belum dipublikasikan' ?>
+                                                    <?= $isSelesai ? 'Waktu layanan telah berakhir' : ($row['dipublikasi'] ? 'Dipublikasikan' : 'Belum dipublikasikan') ?>
                                                 </div>
                                             </td>
                                             <td class="px-4 py-4 font-medium text-primary-600 whitespace-nowrap text-right">
@@ -412,7 +428,7 @@ foreach ($jadwalRows as $r) {
                         </div>
                         <div>
                             <h5 class="text-sm font-bold text-gray-900 mb-1">Penutupan jadwal</h5>
-                            <p class="text-xs text-gray-500 leading-relaxed">Menutup jadwal akan menariknya dari daftar jadwal publik, membatalkan reservasi aktif secara otomatis, dan mengirimkan pemberitahuan kepada pasien.</p>
+                            <p class="text-xs text-gray-500 leading-relaxed">Menutup jadwal secara manual akan menariknya dari daftar jadwal publik, membatalkan reservasi aktif secara otomatis, dan mengirimkan pemberitahuan kepada pasien. Jadwal yang sudah lewat jam selesai hanya ditandai Selesai, tanpa pembatalan.</p>
                         </div>
                     </div>
                 </div>

@@ -6,6 +6,12 @@ final class QueryAdminJadwal {
         return db()->query("SELECT fn_today()::text")->fetchColumn();
     }
 
+    public static function statusEfektifSql(string $alias = 'j'): string
+    {
+        // Satu aturan untuk seluruh aplikasi; logikanya ada di fn_status_efektif_jadwal().
+        return "fn_status_efektif_jadwal({$alias}.status, {$alias}.tanggal, {$alias}.jam_selesai)";
+    }
+
     public static function listPoli() {
         return db()->query("
         SELECT id, nama, butuh_reservasi, kuota_harian, durasi_menit
@@ -26,9 +32,11 @@ final class QueryAdminJadwal {
     }
 
     public static function stats(array $params) {
+        $statusEfektif = self::statusEfektifSql('j');
         $stmt = db()->prepare("
         SELECT 
             j.id, j.kuota, j.status, j.dipublikasi, p.nama AS nama_poli, p.butuh_reservasi,
+            {$statusEfektif} AS status_efektif,
             (SELECT COUNT(*) FROM reservasi r WHERE r.jadwal_id = j.id AND r.status <> 'dibatalkan') AS rsv_aktif
         FROM jadwal j
         JOIN poli p ON p.id = j.poli_id
@@ -39,11 +47,13 @@ final class QueryAdminJadwal {
     }
 
     public static function detail(array $params) {
+        $statusEfektif = self::statusEfektifSql('j');
         $stmt = db()->prepare("
             SELECT 
                 j.id, j.poli_id, p.nama AS nama_poli, p.butuh_reservasi, p.kuota_harian, p.durasi_menit,
                 j.dokter_id, d.nama AS nama_dokter, d.profesi,
                 j.tanggal, j.jam_mulai, j.jam_selesai, j.kuota, j.status, j.dipublikasi,
+                {$statusEfektif} AS status_efektif,
                 (
                     SELECT COUNT(*) FROM reservasi r
                     WHERE r.jadwal_id = j.id AND r.status <> 'dibatalkan'
@@ -100,8 +110,10 @@ final class QueryAdminJadwal {
     }
 
     public static function edit(array $params) {
+        $statusEfektif = self::statusEfektifSql('j');
         $stmt = db()->prepare("
-            SELECT j.*, p.butuh_reservasi, p.kuota_harian
+            SELECT j.*, p.butuh_reservasi, p.kuota_harian,
+                   {$statusEfektif} AS status_efektif
             FROM jadwal j
             JOIN poli p ON p.id = j.poli_id
             WHERE j.id = :id

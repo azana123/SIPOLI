@@ -9,12 +9,14 @@
 CREATE OR REPLACE VIEW v_jadwal_tersedia AS
 SELECT j.id, j.poli_id, p.nama AS poli, j.dokter_id, d.nama AS dokter,
        j.tanggal, j.jam_mulai, j.jam_selesai, j.kuota,
-       j.kuota - COUNT(r.id) AS sisa_kuota
+       j.kuota - COUNT(r.id) AS sisa_kuota,
+       fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) AS status_efektif
   FROM jadwal j
   JOIN poli p ON p.id = j.poli_id
   LEFT JOIN dokter d ON d.id = j.dokter_id
   LEFT JOIN reservasi r ON r.jadwal_id = j.id AND r.status <> 'dibatalkan'
- WHERE p.butuh_reservasi AND j.dipublikasi AND j.status = 'buka'
+ WHERE p.butuh_reservasi AND j.dipublikasi
+   AND fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) = 'buka'
    AND j.tanggal BETWEEN fn_today() AND fn_today() + 7
    AND (
           j.tanggal > fn_today()

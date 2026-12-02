@@ -112,6 +112,18 @@ try {
 $jamPraktikBanner =$jadwalHariIni
     ? str_replace(':', '.', substr($jadwalHariIni['jam_mulai'], 0, 5)) . '–' . str_replace(':', '.', substr($jadwalHariIni['jam_selesai'], 0, 5)) . ' WIB'
     : 'Sesuai jam operasional poliklinik';
+
+$nowWib = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('H:i:s');
+$statusHariIni = null;
+if ($jadwalHariIni) {
+    if ($jadwalHariIni['jam_selesai'] <= $nowWib) {
+        $statusHariIni = 'selesai';
+    } elseif ($jadwalHariIni['jam_mulai'] <= $nowWib) {
+        $statusHariIni = 'berlangsung';
+    } else {
+        $statusHariIni = 'terjadwal';
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -164,8 +176,12 @@ $jamPraktikBanner =$jadwalHariIni
                         <div>
                             <div class="flex flex-col-reverse lg:flex-row lg:items-center lg:gap-3 mb-1">
                                 <h2 class="text-lg font-bold text-gray-900">Praktik saya hari ini</h2>
-                                <?php if ($jadwalHariIni): ?>
+                                <?php if ($statusHariIni === 'berlangsung'): ?>
                                     <span class="inline-flex items-center px-2 py-1 text-fg-success-strong text-xs font-medium rounded bg-success-soft">Sedang Berlangsung</span>
+                                <?php elseif ($statusHariIni === 'selesai'): ?>
+                                    <span class="inline-flex items-center px-2 py-1 text-gray-700 text-xs font-medium rounded bg-gray-100">Sesi Hari Ini Selesai</span>
+                                <?php elseif ($statusHariIni === 'terjadwal'): ?>
+                                    <span class="inline-flex items-center px-2 py-1 text-primary-600 text-xs font-medium rounded bg-primary-50">Akan Dimulai</span>
                                 <?php else: ?>
                                     <span class="inline-flex items-center px-2 py-1 text-gray-700 text-xs font-medium rounded bg-gray-100">Layanan Harian</span>
                                 <?php endif; ?>

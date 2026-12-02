@@ -19,7 +19,8 @@ final class QueryDokterDashboard {
         SELECT id, tanggal, jam_mulai, jam_selesai, kuota, status
         FROM jadwal
         WHERE dokter_id = :dok_id AND tanggal = fn_today() AND status <> 'tutup'
-        ORDER BY jam_mulai ASC
+        ORDER BY (fn_status_efektif_jadwal(status, tanggal, jam_selesai) = 'selesai') ASC,
+                 jam_mulai ASC
         LIMIT 1
     ");
         $stmt->execute($params);

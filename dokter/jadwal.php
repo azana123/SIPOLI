@@ -28,6 +28,8 @@ try {
     $todayDb = date('Y-m-d');
 }
 
+$nowWib = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('H:i:s');
+
 // Jalankan modal pengajuan perubahan jadwal terlebih dahulu
 ob_start();
 require_once __DIR__ . "/components/dashboard/perubahan-jadwal.php";
@@ -94,10 +96,13 @@ try {
         }
         $statTotalJam += (float) $r['durasi_jam'];
 
-        $statusWaktu = 'terjadwal';
-        if ($r['tanggal'] < $todayDb) {
+        // 'selesai' mengikuti fn_status_efektif_jadwal(); 'berlangsung'
+        // hanya butuh perbandingan jam mulai pada hari ini.
+        $statusEfektif = $r['status_efektif'] ?? $r['status'];
+        $statusWaktu   = 'terjadwal';
+        if ($statusEfektif === 'selesai' || $r['tanggal'] < $todayDb) {
             $statusWaktu = 'selesai';
-        } elseif ($r['tanggal'] === $todayDb) {
+        } elseif ($r['tanggal'] === $todayDb && $r['jam_mulai'] <= $nowWib) {
             $statusWaktu = 'berlangsung';
         }
 
@@ -116,6 +121,17 @@ try {
 $jamBannerHariIni = $jadwalHariIni
     ? str_replace(':', '.', substr($jadwalHariIni['jam_mulai'], 0, 5)) . '–' . str_replace(':', '.', substr($jadwalHariIni['jam_selesai'], 0, 5)) . ' WIB'
     : 'Tidak ada jadwal hari ini';
+
+$statusHariIni = null;
+if ($jadwalHariIni) {
+    if ($jadwalHariIni['jam_selesai'] <= $nowWib) {
+        $statusHariIni = 'selesai';
+    } elseif ($jadwalHariIni['jam_mulai'] <= $nowWib) {
+        $statusHariIni = 'berlangsung';
+    } else {
+        $statusHariIni = 'terjadwal';
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -163,8 +179,12 @@ $jamBannerHariIni = $jadwalHariIni
                         <div>
                             <div class="flex flex-col-reverse lg:flex-row lg:items-center lg:gap-3 mb-1">
                                 <h2 class="text-lg font-bold text-gray-900">Praktik saya hari ini</h2>
-                                <?php if ($jadwalHariIni): ?>
+                                <?php if ($statusHariIni === 'berlangsung'): ?>
                                     <span class="inline-flex items-center px-2 py-1 text-fg-success-strong text-xs font-medium rounded bg-success-soft">Sedang berlangsung</span>
+                                <?php elseif ($statusHariIni === 'selesai'): ?>
+                                    <span class="inline-flex items-center px-2 py-1 text-gray-600 text-xs font-medium rounded bg-gray-100">Sesi hari ini telah selesai</span>
+                                <?php elseif ($statusHariIni === 'terjadwal'): ?>
+                                    <span class="inline-flex items-center px-2 py-1 text-primary-600 text-xs font-medium rounded bg-primary-50">Akan dimulai</span>
                                 <?php else: ?>
                                     <span class="inline-flex items-center px-2 py-1 text-gray-600 text-xs font-medium rounded bg-gray-100">Tidak ada sesi hari ini</span>
                                 <?php endif; ?>

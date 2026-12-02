@@ -30,7 +30,7 @@ if (isset($pdo)) {
                 </button>
             </div>
             <!-- Modal body -->
-            <form class="p-5" action="components/form-pasien-offline.php" method="POST" data-api-endpoint="/api/admin/pasien-offline.php" data-api-redirect="/admin/reservasi.php">
+            <form class="p-5" action="components/form-pasien-offline.php" novalidate method="POST" data-api-endpoint="/api/admin/pasien-offline.php" data-api-redirect="/admin/reservasi.php">
                 <input type="hidden" name="action" value="daftar_pasien_offline">
 
                 <div class="grid gap-4 mb-4 grid-cols-2">

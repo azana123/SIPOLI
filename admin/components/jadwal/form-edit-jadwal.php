@@ -8,8 +8,10 @@ $eJamMulai    = !empty($editJadwal['jam_mulai']) ? substr($editJadwal['jam_mulai
 $eJamSelesai  = !empty($editJadwal['jam_selesai']) ? substr($editJadwal['jam_selesai'], 0, 5) : '12:00';
 $eKuota       = isset($editJadwal['kuota']) && $editJadwal['kuota'] !== null ? (int) $editJadwal['kuota'] : 5;
 $eTanpaBatas  = ($editJadwal && $editJadwal['kuota'] === null);
-$eStatus      = $editJadwal['status'] ?? 'buka';
-$eDipublikasi = !empty($editJadwal['dipublikasi']);
+$eStatus        = $editJadwal['status'] ?? 'buka';
+$eStatusEfektif = $editJadwal['status_efektif'] ?? $eStatus;
+$isSelesai      = ($eStatusEfektif === 'selesai');
+$eDipublikasi   = !empty($editJadwal['dipublikasi']);
 ?>
 <!-- Modal Edit Jadwal Praktik -->
 <div id="modal-edit-jadwal" data-modal-backdrop="static" tabindex="-1" aria-hidden="<?= $isEditOpen ? 'false' : 'true' ?>" class="<?= $isEditOpen ? 'flex bg-gray-900/50' : 'hidden' ?> overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
@@ -118,11 +120,17 @@ $eDipublikasi = !empty($editJadwal['dipublikasi']);
                     <div class="grid grid-cols-2 gap-4 items-center">
                         <div>
                             <label for="edit_status" class="block mb-2 text-sm text-gray-500">Status Jadwal *</label>
-                            <select id="edit_status" name="status" class="bg-white border border-primary text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-3 py-2.5">
-                                <option value="buka" <?= $eStatus === 'buka' ? 'selected' : '' ?>>Buka (Tersedia)</option>
-                                <option value="penuh" <?= $eStatus === 'penuh' ? 'selected' : '' ?>>Penuh</option>
-                                <option value="tutup" <?= $eStatus === 'tutup' ? 'selected' : '' ?>>Nonaktif / Tutup</option>
-                            </select>
+                            <?php if ($isSelesai): ?>
+                                <input type="text" id="edit_status" value="Selesai (otomatis)" disabled class="bg-gray-100 border border-gray-200 text-gray-500 text-sm rounded block w-full px-3 py-2.5 cursor-not-allowed">
+                                <input type="hidden" name="status" value="<?= e($eStatus) ?>">
+                                <p class="mt-1 text-xs text-amber-600 leading-relaxed">Jadwal sudah selesai. Mengubah tanggal/jam ke waktu yang akan datang akan mengaktifkannya kembali.</p>
+                            <?php else: ?>
+                                <select id="edit_status" name="status" class="bg-white border border-primary text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-3 py-2.5">
+                                    <option value="buka" <?= $eStatus === 'buka' ? 'selected' : '' ?>>Buka (Tersedia)</option>
+                                    <option value="penuh" <?= $eStatus === 'penuh' ? 'selected' : '' ?>>Penuh</option>
+                                    <option value="tutup" <?= $eStatus === 'tutup' ? 'selected' : '' ?>>Nonaktif / Tutup</option>
+                                </select>
+                            <?php endif; ?>
                         </div>
                         <div class="pt-6">
                             <label class="inline-flex items-center cursor-pointer">
@@ -134,10 +142,12 @@ $eDipublikasi = !empty($editJadwal['dipublikasi']);
 
                     <!-- Modal Footer / Action Buttons -->
                     <div class="flex items-center justify-between pt-4 border-t border-gray-100">
-                        <?php if ($eStatus !== 'tutup'): ?>
+                        <?php if (!$isSelesai && $eStatus !== 'tutup'): ?>
                             <button type="submit" form="form-soft-delete-jadwal" onclick="return confirm('Nonaktifkan (tutup) jadwal ini? Semua reservasi aktif pada jadwal ini akan otomatis dibatalkan dan pasien akan menerima notifikasi.')" class="px-4 py-2.5 text-sm font-bold text-red-600 bg-red-50 rounded hover:bg-red-100 transition-colors">
                                 Nonaktifkan Jadwal
                             </button>
+                        <?php elseif ($isSelesai): ?>
+                            <span class="text-xs text-gray-400 italic">Jadwal sudah selesai (otomatis)</span>
                         <?php else: ?>
                             <span class="text-xs text-gray-400 italic">Jadwal berstatus Nonaktif (Tutup)</span>
                         <?php endif; ?>

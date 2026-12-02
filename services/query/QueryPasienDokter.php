@@ -11,6 +11,7 @@ final class QueryPasienDokter {
             FROM dokter d
             JOIN poli po ON po.id = d.poli_id
             LEFT JOIN jadwal j ON j.dokter_id = d.id AND j.tanggal >= fn_today() AND j.status <> 'tutup'
+                              AND fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) <> 'selesai'
             WHERE d.is_active = TRUE
             GROUP BY d.id, d.nama, d.profesi, po.nama
             ORDER BY d.id

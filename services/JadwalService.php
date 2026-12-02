@@ -21,6 +21,15 @@ final class JadwalService {
         $id = api_transaction(static function (PDO $pdo) use (
             $poliId, $dokterId, $tanggal, $jamMulai, $jamSelesai, $kuota, $publikasi
         ): int {
+            // Tolak pembuatan jadwal yang waktunya sudah lewat.
+            $stmtCek = $pdo->prepare("
+                SELECT fn_status_efektif_jadwal('buka', CAST(:tanggal AS date), CAST(:selesai AS time))
+            ");
+            $stmtCek->execute([':tanggal' => $tanggal, ':selesai' => $jamSelesai]);
+            if ($stmtCek->fetchColumn() === 'selesai') {
+                throw new ApiException('Tidak dapat membuat jadwal yang sudah lewat waktunya.');
+            }
+
             $stmt = $pdo->prepare("
                 INSERT INTO jadwal (poli_id, dokter_id, tanggal, jam_mulai, jam_selesai, kuota, dipublikasi)
                 VALUES (:poli, :dokter, :tanggal, :mulai, :selesai, :kuota, :publikasi)
@@ -48,23 +57,24 @@ final class JadwalService {
         $jamMulai   = api_str($in, 'jam_mulai');
         $jamSelesai = api_str($in, 'jam_selesai');
         $kuota      = api_bool($in, 'tanpa_batas') ? null : (api_int($in, 'kuota') ?: null);
-        $status     = api_str($in, 'status', 'buka');
+        $status           = api_str($in, 'status', 'buka');
         if (!in_array($status, ['buka', 'penuh', 'tutup'], true)) {
             $status = 'buka';
         }
-        $publikasi = $status === 'tutup' ? false : api_bool($in, 'dipublikasi');
+        $publikasiDiminta = api_bool($in, 'dipublikasi');
 
         if ($id <= 0 || $poliId <= 0 || $tanggal === '' || $jamMulai === '' || $jamSelesai === '') {
             throw new ApiException('Data jadwal tidak lengkap.');
         }
 
         api_transaction(static function (PDO $pdo) use (
-            $id, $poliId, $dokterId, $tanggal, $jamMulai, $jamSelesai, $kuota, $status, $publikasi
+            $id, $poliId, $dokterId, $tanggal, $jamMulai, $jamSelesai, $kuota, $status, $publikasiDiminta
         ): void {
             // Jadwal lama untuk mendeteksi perubahan tanggal/jam
             $stmtLama = $pdo->prepare("
                 SELECT tanggal::text AS tanggal,
-                       jam_mulai::text AS jam_mulai, jam_selesai::text AS jam_selesai
+                       jam_mulai::text AS jam_mulai, jam_selesai::text AS jam_selesai,
+                       status
                 FROM jadwal WHERE id = :id FOR UPDATE
             ");
             $stmtLama->execute([':id' => $id]);
@@ -72,6 +82,17 @@ final class JadwalService {
             if (!$lama) {
                 throw new ApiException('Jadwal tidak ditemukan.', 404);
             }
+
+            // Jika tanggal/jam hasil edit masih di masa lalu, jangan aktifkan
+            // kembali: pertahankan status tersimpan apa adanya.
+            $stmtCek = $pdo->prepare("
+                SELECT fn_status_efektif_jadwal(:status, CAST(:tanggal AS date), CAST(:selesai AS time))
+            ");
+            $stmtCek->execute([':status' => $status, ':tanggal' => $tanggal, ':selesai' => $jamSelesai]);
+            if ($stmtCek->fetchColumn() === 'selesai') {
+                $status = $lama['status'];
+            }
+            $publikasi = $status === 'tutup' ? false : $publikasiDiminta;
 
             $stmt = $pdo->prepare("
                 UPDATE jadwal

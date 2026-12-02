@@ -7,6 +7,7 @@ $dTanggalFmt  = !empty($detailJadwal['tanggal']) ? formatTanggalIndo($detailJadw
 $dJamMulai    = !empty($detailJadwal['jam_mulai']) ? str_replace(':', '.', substr($detailJadwal['jam_mulai'], 0, 5)) : '-';
 $dJamSelesai  = !empty($detailJadwal['jam_selesai']) ? str_replace(':', '.', substr($detailJadwal['jam_selesai'], 0, 5)) : '-';
 
+$dStatusEfektif = $detailJadwal['status_efektif'] ?? $detailJadwal['status'] ?? 'buka';
 $dButuhRsv    = !empty($detailJadwal['butuh_reservasi']);
 $dKuotaMax    = isset($detailJadwal['kuota']) && $detailJadwal['kuota'] !== null ? (int) $detailJadwal['kuota'] : null;
 $dOnlineCount = (int) ($detailJadwal['terisi_online'] ?? 0);
@@ -45,21 +46,25 @@ $dSisaKuota   = $dKuotaMax !== null ? max(0, $dKuotaMax - $dTotalTerisi) : null;
                             <p class="text-sm text-gray-500 mt-1"><?= e($dProfesi) ?> &bull; <?= e($dNamaPoli) ?></p>
                         </div>
                         <div class="flex flex-col items-end gap-1">
-                            <?php if ($detailJadwal['status'] === 'buka'): ?>
+                            <?php if ($dStatusEfektif === 'buka'): ?>
                                 <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold text-emerald-800 bg-emerald-100 rounded">
                                     Tersedia
                                 </span>
-                            <?php elseif ($detailJadwal['status'] === 'penuh'): ?>
+                            <?php elseif ($dStatusEfektif === 'penuh'): ?>
                                 <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold text-red-800 bg-red-100 rounded">
                                     Penuh
                                 </span>
+                            <?php elseif ($dStatusEfektif === 'selesai'): ?>
+                                <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold text-gray-800 bg-gray-100 border border-gray-200 rounded">
+                                    Selesai
+                                </span>
                             <?php else: ?>
                                 <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold text-gray-800 bg-gray-200 rounded">
-                                    Tutup
+                                    Nonaktif
                                 </span>
                             <?php endif; ?>
                             <span class="text-xs text-gray-500">
-                                <?= $detailJadwal['dipublikasi'] ? 'Dipublikasikan' : 'Draf (Belum dipublikasi)' ?>
+                                <?= $dStatusEfektif === 'selesai' ? 'Waktu layanan telah berakhir' : ($detailJadwal['dipublikasi'] ? 'Dipublikasikan' : 'Draf (Belum dipublikasi)') ?>
                             </span>
                         </div>
                     </div>
