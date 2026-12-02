@@ -201,16 +201,34 @@ try {
                                 </div>
                             <?php else: ?>
                                 <?php foreach ($itemObatList as $item): ?>
+                                    <?php
+                                    $statusItem = (string) ($item['status_item'] ?? 'menunggu');
+                                    $badgeItem = match ($statusItem) {
+                                        'diserahkan'   => ['Diserahkan klinik', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+                                        'perlu_luar'   => ['Perlu ditebus di apotek luar', 'bg-orange-50 text-orange-700 border-orange-200'],
+                                        'ditebus_luar' => ['Ditebus di apotek luar', 'bg-primary-50 text-primary-700 border-primary-200'],
+                                        'dibatalkan'   => ['Dibatalkan', 'bg-red-50 text-red-700 border-red-200'],
+                                        default        => ['Menunggu diproses admin', 'bg-gray-100 text-gray-700 border-gray-200'],
+                                    };
+                                    ?>
                                     <div class="bg-gray-50/70 border border-gray-100 rounded-base p-4 space-y-4">
                                         <!-- Title Nama Obat -->
-                                        <div class="flex items-start gap-3">
-                                            <div class="w-8 h-8 bg-primary-50 text-primary-500 border border-primary-100 rounded-base flex items-center justify-center shrink-0 mt-0.5">
-                                                <i class="fas fa-pills text-sm"></i>
+                                        <div class="flex items-start justify-between gap-3">
+                                            <div class="flex items-start gap-3">
+                                                <div class="w-8 h-8 bg-primary-50 text-primary-500 border border-primary-100 rounded-base flex items-center justify-center shrink-0 mt-0.5">
+                                                    <i class="fas fa-pills text-sm"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs text-gray-400">
+                                                        Nama obat (<?= e($item['kode_obat']) ?>)
+                                                        <?= !empty($item['is_luar']) ? ' &middot; obat luar' : '' ?>
+                                                    </p>
+                                                    <h4 class="text-sm font-bold text-gray-900"><?= e($item['nama_obat']) ?></h4>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <p class="text-xs text-gray-400">Nama obat (<?= e($item['kode_obat']) ?>)</p>
-                                                <h4 class="text-sm font-bold text-gray-900"><?= e($item['nama_obat']) ?></h4>
-                                            </div>
+                                            <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold border rounded-base <?= e($badgeItem[1]) ?> shrink-0">
+                                                <?= e($badgeItem[0]) ?>
+                                            </span>
                                         </div>
 
                                         <!-- Detail Spec Grid -->

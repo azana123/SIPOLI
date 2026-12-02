@@ -60,5 +60,6 @@ BEGIN;
 -- 3. Data Awal (Seeds)
 \ir seeds/01_poli.sql
 \ir seeds/02_data_civitas.sql
+\ir seeds/03_pengaturan_klinik.sql
 
 COMMIT;

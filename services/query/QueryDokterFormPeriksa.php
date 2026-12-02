@@ -53,9 +53,11 @@ final class QueryDokterFormPeriksa {
 
     public static function katalogObat() {
         return db()->query("
-            SELECT id, kode_obat, nama_obat, COALESCE(bentuk, '-') AS bentuk, satuan, stok
+            SELECT id, kode_obat, nama_obat, COALESCE(bentuk, '-') AS bentuk, satuan, stok,
+                   tanggal_kadaluarsa,
+                   (tanggal_kadaluarsa IS NOT NULL AND tanggal_kadaluarsa < fn_today()) AS is_expired
             FROM obat
-            WHERE is_active = TRUE AND stok > 0
+            WHERE is_active = TRUE
             ORDER BY nama_obat ASC
         ")->fetchAll();
     }

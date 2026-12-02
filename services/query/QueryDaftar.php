@@ -340,7 +340,13 @@ final class QueryDaftar {
                 ps.nama AS nama_pasien,
                 ps.nim_nip,
                 d.nama AS nama_dokter,
-                (SELECT COUNT(*) FROM resep_obat ro WHERE ro.pemeriksaan_id = pm.id) AS jumlah_obat
+                (SELECT COUNT(*) FROM resep_obat ro WHERE ro.pemeriksaan_id = pm.id) AS jumlah_obat,
+                (SELECT COUNT(*) FROM resep_obat ro
+                  WHERE ro.pemeriksaan_id = pm.id
+                    AND ro.status_item IN ('perlu_luar', 'ditebus_luar')) AS jumlah_luar,
+                (SELECT COUNT(*) FROM resep_obat ro
+                  WHERE ro.pemeriksaan_id = pm.id
+                    AND ro.status_item = 'menunggu') AS jumlah_menunggu
             FROM permintaan_obat po
             JOIN pemeriksaan pm ON pm.id = po.pemeriksaan_id
             JOIN pasien ps      ON ps.id = pm.pasien_id
@@ -499,9 +505,12 @@ final class QueryDaftar {
 
     public static function ringkasanObat(int $pemeriksaanId): array {
         $stmt = db()->prepare("
-            SELECT ro.jumlah, ro.aturan_pakai, o.nama_obat, o.satuan, o.bentuk
+            SELECT ro.jumlah, ro.aturan_pakai, ro.status_item,
+                   COALESCE(o.nama_obat, ro.nama_obat_luar) AS nama_obat,
+                   COALESCE(o.satuan, ro.satuan_luar, '-') AS satuan,
+                   COALESCE(o.bentuk, 'Obat luar') AS bentuk
             FROM resep_obat ro
-            JOIN obat o ON o.id = ro.obat_id
+            LEFT JOIN obat o ON o.id = ro.obat_id
             WHERE ro.pemeriksaan_id = :pem_id
             ORDER BY ro.id ASC
         ");

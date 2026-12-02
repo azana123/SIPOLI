@@ -1,7 +1,7 @@
 -- =====================================================================
 -- TABEL   : permintaan_obat
 -- URUTAN  : tables/14
--- ISI     : tabel permintaan_obat, index idx_permintaan_status, trigger trg_permintaan_updated
+-- ISI     : permintaan_obat, index idx_permintaan_status, trigger trg_permintaan_updated
 -- DEPEND  : 00_common.sql, tables/04_admin.sql, tables/11_pemeriksaan.sql
 -- =====================================================================
 
@@ -14,6 +14,9 @@ CREATE TABLE permintaan_obat (
     diproses_oleh     BIGINT      REFERENCES admin(id),
     waktu_diserahkan  TIMESTAMPTZ,
     catatan           TEXT,
+    dicetak_at        TIMESTAMPTZ,
+    dicetak_oleh      BIGINT      REFERENCES admin(id),
+    jumlah_cetak      INT         NOT NULL DEFAULT 0 CHECK (jumlah_cetak >= 0),
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -243,6 +243,13 @@ $hasDetail = !empty($detailResep);
                                                     <div class="text-xs text-gray-500 mt-0.5">
                                                         <?= e($row['kode_resep']) ?> &middot; <?= e($jamDibuat) ?> WIB &middot; <?= (int) $row['jumlah_obat'] ?> jenis obat
                                                     </div>
+                                                    <?php if ((int) ($row['jumlah_luar'] ?? 0) > 0): ?>
+                                                        <div class="mt-1">
+                                                            <span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-base bg-orange-50 text-orange-700 border border-orange-200">
+                                                                <i class="fas fa-prescription-bottle mr-1"></i><?= (int) $row['jumlah_luar'] ?> perlu resep luar
+                                                            </span>
+                                                        </div>
+                                                    <?php endif; ?>
                                                 </td>
                                                 <td class="px-4 py-3.5 text-gray-600"><?= e($row['nama_dokter']) ?></td>
                                                 <td class="px-4 py-3.5 text-center">
@@ -312,19 +319,81 @@ $hasDetail = !empty($detailResep);
                             <div class="mb-4 flex-1">
                                 <h5 class="text-sm font-bold text-gray-900 mb-3"><?= count($detailItems) ?> jenis obat yang diresepkan</h5>
 
+                                <?php
+                                $jumlahPerluLuar = 0;
+                                foreach ($detailItems as $item) {
+                                    if (in_array($item['status_item'], ['perlu_luar', 'ditebus_luar'], true)) {
+                                        $jumlahPerluLuar++;
+                                    }
+                                }
+                                ?>
+
+                                <?php if ($jumlahPerluLuar > 0): ?>
+                                    <div class="mb-3 p-3 rounded-base bg-orange-50 border border-orange-200 text-xs text-orange-800">
+                                        <i class="fas fa-exclamation-triangle mr-1.5"></i>
+                                        <?= $jumlahPerluLuar ?> obat tidak diserahkan klinik dan harus ditebus di apotek luar.
+                                    </div>
+                                <?php endif; ?>
+
                                 <?php foreach ($detailItems as $item): ?>
                                     <?php
-                                    $stokSebelum = $item['stok_sebelum'] !== null ? (int) $item['stok_sebelum'] : ((int) $item['stok_saat_ini'] + (int) $item['jumlah']);
+                                    $ketersediaan = (string) $item['ketersediaan'];
+                                    $statusItem   = (string) $item['status_item'];
+
+                                    $badgeKetersediaan = match ($ketersediaan) {
+                                        'tersedia'        => ['Stok tersedia', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+                                        'kurang'          => ['Stok kurang', 'bg-orange-50 text-orange-700 border-orange-200'],
+                                        'habis'           => ['Stok habis', 'bg-red-50 text-red-700 border-red-200'],
+                                        'kadaluarsa'      => ['Kadaluarsa', 'bg-red-50 text-red-700 border-red-200'],
+                                        'nonaktif'        => ['Obat nonaktif', 'bg-gray-100 text-gray-700 border-gray-200'],
+                                        'obat_luar'       => ['Obat luar', 'bg-primary-50 text-primary-700 border-primary-200'],
+                                        default           => ['Tidak ditemukan', 'bg-gray-100 text-gray-700 border-gray-200'],
+                                    };
+
+                                    $badgeStatus = match ($statusItem) {
+                                        'diserahkan'   => ['Diserahkan', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+                                        'perlu_luar'   => ['Perlu resep luar', 'bg-orange-50 text-orange-700 border-orange-200'],
+                                        'ditebus_luar' => ['Ditebus di luar', 'bg-primary-50 text-primary-700 border-primary-200'],
+                                        'dibatalkan'   => ['Dibatalkan', 'bg-red-50 text-red-700 border-red-200'],
+                                        default        => null,
+                                    };
+
+                                    $bisaDiserahkan = ($ketersediaan === 'tersedia' && $statusItem === 'menunggu');
+                                    $satuanItem     = (string) $item['satuan_item'];
                                     ?>
-                                    <div class="bg-page border border-primary-50 p-4 rounded-base mb-3">
-                                        <div class="flex justify-between items-start mb-1">
-                                            <h6 class="font-bold text-gray-900 text-sm"><?= e($item['nama_obat']) ?></h6>
-                                            <span class="font-bold text-primary-600 text-xs"><?= (int) $item['jumlah'] ?> <?= e($item['satuan']) ?></span>
+                                    <div class="bg-page border <?= $bisaDiserahkan ? 'border-primary-100' : 'border-gray-200' ?> p-4 rounded-base mb-3">
+                                        <div class="flex justify-between items-start gap-3 mb-1">
+                                            <div class="flex items-start gap-2.5">
+                                                <?php if ($statusItem === 'menunggu'): ?>
+                                                    <input type="checkbox"
+                                                           form="form-penyerahan-resep"
+                                                           name="serahkan_ids[]"
+                                                           value="<?= (int) $item['resep_obat_id'] ?>"
+                                                           <?= $bisaDiserahkan ? 'checked' : 'disabled' ?>
+                                                           class="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary-500 <?= $bisaDiserahkan ? 'cursor-pointer' : 'cursor-not-allowed opacity-50' ?>">
+                                                <?php endif; ?>
+                                                <div>
+                                                    <h6 class="font-bold text-gray-900 text-sm"><?= e($item['nama_item']) ?></h6>
+                                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border <?= e($badgeKetersediaan[1]) ?>"><?= e($badgeKetersediaan[0]) ?></span>
+                                                        <?php if ($badgeStatus !== null): ?>
+                                                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border <?= e($badgeStatus[1]) ?>"><?= e($badgeStatus[0]) ?></span>
+                                                        <?php endif; ?>
+                                                        <?php if ($ketersediaan === 'obat_luar'): ?>
+                                                            <span class="text-[10px] text-gray-500">Tidak dapat diserahkan dari stok klinik</span>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span class="font-bold text-primary-600 text-xs shrink-0"><?= (int) $item['jumlah'] ?> <?= e($satuanItem) ?></span>
                                         </div>
-                                        <p class="text-xs text-gray-500 mb-2">
-                                            <?= e($item['kode_obat']) ?> &middot; Stok awal <?= $stokSebelum ?> <?= e($item['satuan']) ?> &middot; Sisa stok saat ini <?= (int) $item['stok_saat_ini'] ?> <?= e($item['satuan']) ?>
+                                        <p class="ps-6 text-xs text-gray-500 mb-1">
+                                            <?= e($item['kode_obat']) ?>
+                                            <?php if ($item['obat_id'] !== null): ?>
+                                                &middot; Stok klinik saat ini <?= (int) $item['stok_saat_ini'] ?> <?= e($satuanItem) ?>
+                                            <?php endif; ?>
                                         </p>
-                                        <p class="text-xs text-gray-800">
+                                        <p class="ps-6 text-xs text-gray-800">
                                             Aturan pakai: <span class="font-semibold"><?= e($item['aturan_pakai'] ?: 'Sesuai anjuran dokter') ?></span>
                                         </p>
                                     </div>
@@ -333,16 +402,18 @@ $hasDetail = !empty($detailResep);
 
                             <!-- Action Area -->
                             <div class="border-t border-gray-100 pt-4">
-                                <div class="bg-emerald-50 border border-emerald-100 p-3 rounded-base mb-4 flex items-center">
-                                    <i class="fas fa-check-circle text-emerald-600 mr-2"></i>
-                                    <span class="text-xs font-semibold text-emerald-800">Stok obat telah dikurangi secara otomatis saat resep diterbitkan</span>
+                                <div class="bg-primary-50 border border-primary-100 p-3 rounded-base mb-4 flex items-start">
+                                    <i class="fas fa-info-circle text-primary mr-2 mt-0.5"></i>
+                                    <span class="text-xs text-primary-800">
+                                        Centang obat yang benar-benar diserahkan dari stok klinik. Stok dipotong saat penyerahan diproses.
+                                        Obat yang tidak dicentang akan masuk resep luar untuk ditebus pasien.
+                                    </span>
                                 </div>
 
                                 <?php if (in_array($detailResep['status'], ['menunggu', 'disiapkan'], true)): ?>
-                                    <form method="POST" action="resep.php" data-api-endpoint="/api/admin/resep.php" data-api-redirect="/admin/resep.php?tanggal=<?= urlencode($filterTanggal) ?>&id=<?= (int) $detailResep['permintaan_id'] ?>" class="space-y-3 mb-4">
-                                        <input type="hidden" name="action" value="update_status_resep">
+                                    <form id="form-penyerahan-resep" method="POST" action="resep.php" data-api-endpoint="/api/admin/resep.php" data-api-redirect="/admin/resep.php?tanggal=<?= urlencode($filterTanggal) ?>&id=<?= (int) $detailResep['permintaan_id'] ?>" class="space-y-3 mb-4">
+                                        <input type="hidden" name="action" value="proses_penyerahan">
                                         <input type="hidden" name="permintaan_id" value="<?= (int) $detailResep['permintaan_id'] ?>">
-                                        <input type="hidden" name="redirect_tanggal" value="<?= e($filterTanggal) ?>">
 
                                         <div>
                                             <label class="block text-xs font-medium text-gray-600 mb-1">Catatan penyerahan obat (opsional)</label>
@@ -350,32 +421,48 @@ $hasDetail = !empty($detailResep);
                                         </div>
 
                                         <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
-                                            <button type="submit" name="status_baru" value="dibatalkan" onclick="return confirm('Batalkan permintaan obat ini?')" class="px-3 py-2 text-xs font-bold text-red-700 bg-red-50 rounded-base hover:bg-red-100 cursor-pointer">
+                                            <button type="submit" form="form-batal-resep" class="px-3 py-2 text-xs font-bold text-red-700 bg-red-50 rounded-base hover:bg-red-100 cursor-pointer">
                                                 Batalkan
                                             </button>
 
-                                            <div class="flex items-center gap-2">
-                                                <?php if ($detailResep['status'] === 'menunggu'): ?>
-                                                    <button type="submit" name="status_baru" value="disiapkan" class="inline-flex items-center px-4 py-2 text-xs font-semibold text-primary-700 bg-primary-50 border border-primary-200 rounded-base hover:bg-primary-100 cursor-pointer">
-                                                        Siapkan Obat
-                                                    </button>
-                                                <?php endif; ?>
-
-                                                <button type="submit" name="status_baru" value="diserahkan" class="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-primary rounded-base hover:bg-primary-700 transition-colors cursor-pointer">
-                                                    <i class="fas fa-check mr-1.5"></i> Serahkan Obat
-                                                </button>
-                                            </div>
+                                            <button type="submit" class="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-primary rounded-base hover:bg-primary-700 transition-colors cursor-pointer">
+                                                <i class="fas fa-check mr-1.5"></i> Proses Penyerahan
+                                            </button>
                                         </div>
+                                    </form>
+
+                                    <form id="form-batal-resep" method="POST" action="resep.php" data-api-endpoint="/api/admin/resep.php" data-api-redirect="/admin/resep.php?tanggal=<?= urlencode($filterTanggal) ?>&id=<?= (int) $detailResep['permintaan_id'] ?>" onsubmit="return confirm('Batalkan permintaan obat ini?')">
+                                        <input type="hidden" name="action" value="update_status_resep">
+                                        <input type="hidden" name="permintaan_id" value="<?= (int) $detailResep['permintaan_id'] ?>">
+                                        <input type="hidden" name="status_baru" value="dibatalkan">
                                     </form>
                                 <?php else: ?>
                                     <div class="bg-gray-50 border border-gray-200 p-3 rounded-base mb-4 text-xs text-gray-600">
                                         <?php if ($detailResep['status'] === 'diserahkan'): ?>
-                                            Obat telah diserahkan pada <b><?= e($detailResep['waktu_diserahkan'] ? date('d M Y, H.i', strtotime($detailResep['waktu_diserahkan'])) . ' WIB' : '-') ?></b>
+                                            Resep diproses pada <b><?= e($detailResep['waktu_diserahkan'] ? date('d M Y, H.i', strtotime($detailResep['waktu_diserahkan'])) . ' WIB' : '-') ?></b>
                                             oleh <b><?= e($detailResep['nama_admin'] ?? 'Admin') ?></b>.
+                                            <?php if ($jumlahPerluLuar > 0): ?>
+                                                <br>Sebanyak <b><?= $jumlahPerluLuar ?> obat</b> perlu ditebus di apotek luar.
+                                            <?php endif; ?>
                                         <?php else: ?>
                                             Permintaan resep ini telah <b>dibatalkan</b>.
                                         <?php endif; ?>
                                     </div>
+
+                                    <?php if ($detailResep['status'] === 'diserahkan' && $jumlahPerluLuar > 0): ?>
+                                        <form method="POST" action="resep.php" data-api-endpoint="/api/admin/resep.php" data-api-redirect="/admin/cetak-resep.php?id=<?= (int) $detailResep['permintaan_id'] ?>" class="mb-4">
+                                            <input type="hidden" name="action" value="cetak_resep">
+                                            <input type="hidden" name="permintaan_id" value="<?= (int) $detailResep['permintaan_id'] ?>">
+                                            <button type="submit" class="w-full inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white bg-primary rounded-base hover:bg-primary-700 transition-colors cursor-pointer">
+                                                <i class="fas fa-print mr-2"></i> Cetak Resep Luar
+                                            </button>
+                                            <?php if ((int) $detailResep['jumlah_cetak'] > 0): ?>
+                                                <p class="text-[11px] text-gray-500 mt-1 text-center">
+                                                    Sudah dicetak <?= (int) $detailResep['jumlah_cetak'] ?> kali.
+                                                </p>
+                                            <?php endif; ?>
+                                        </form>
+                                    <?php endif; ?>
                                 <?php endif; ?>
 
                                 <p class="text-xs text-gray-400 leading-relaxed">

@@ -147,19 +147,60 @@ final class PemeriksaanService {
             }
 
             if ($resep !== []) {
+                // Resep yang sudah diproses admin tidak boleh ditimpa diam-diam.
+                $stmtReq = $pdo->prepare("
+                    SELECT po.status,
+                           EXISTS (
+                               SELECT 1 FROM resep_obat ro
+                                WHERE ro.pemeriksaan_id = po.pemeriksaan_id
+                                  AND (ro.stok_dipotong OR ro.status_item <> 'menunggu')
+                           ) AS sudah_diproses
+                      FROM permintaan_obat po
+                     WHERE po.pemeriksaan_id = :pem
+                     FOR UPDATE
+                ");
+                $stmtReq->execute([':pem' => $id]);
+                $req = $stmtReq->fetch();
+
+                if ($req && (
+                    (bool) $req['sudah_diproses']
+                    || in_array($req['status'], ['diserahkan', 'dibatalkan'], true)
+                )) {
+                    throw new ApiException(
+                        'Resep pada pemeriksaan ini sudah diproses admin sehingga tidak dapat diubah lagi.'
+                    );
+                }
+
+                // Belum diproses: ganti seluruh item agar simpan ulang tidak
+                // menduplikasi obat luar dan perubahan jumlah ikut tersimpan.
+                if ($req) {
+                    $pdo->prepare('DELETE FROM resep_obat WHERE pemeriksaan_id = :pem')
+                        ->execute([':pem' => $id]);
+                }
+
                 $stmtResep = $pdo->prepare("
-                    INSERT INTO resep_obat (pemeriksaan_id, obat_id, jumlah, aturan_pakai)
-                    VALUES (:pem, :obat, :jumlah, :aturan)
-                    ON CONFLICT (pemeriksaan_id, obat_id) DO NOTHING
+                    INSERT INTO resep_obat (
+                        pemeriksaan_id, obat_id, nama_obat_luar, satuan_luar,
+                        jumlah, aturan_pakai
+                    ) VALUES (
+                        :pem, :obat, :nama_luar, :satuan_luar,
+                        :jumlah, :aturan
+                    )
                 ");
                 foreach ($resep as $item) {
-                    $stmtResep->execute([
-                        ':pem'    => $id,
-                        ':obat'   => $item['obat_id'],
-                        ':jumlah' => $item['jumlah'],
-                        ':aturan' => $item['aturan'],
-                    ]);
+                    $stmtResep->bindValue(':pem', $id, PDO::PARAM_INT);
+                    $stmtResep->bindValue(
+                        ':obat',
+                        $item['obat_id'] !== null ? (int) $item['obat_id'] : null,
+                        $item['obat_id'] !== null ? PDO::PARAM_INT : PDO::PARAM_NULL
+                    );
+                    $stmtResep->bindValue(':nama_luar', $item['nama_obat_luar']);
+                    $stmtResep->bindValue(':satuan_luar', $item['satuan_luar']);
+                    $stmtResep->bindValue(':jumlah', (int) $item['jumlah'], PDO::PARAM_INT);
+                    $stmtResep->bindValue(':aturan', $item['aturan']);
+                    $stmtResep->execute();
                 }
+
                 $pdo->prepare("
                     INSERT INTO permintaan_obat (pemeriksaan_id, status, catatan)
                     VALUES (:pem, 'menunggu', :cat)
@@ -175,23 +216,44 @@ final class PemeriksaanService {
         return ['pemeriksaan_id' => $pemeriksaanId, 'antrean_id' => $antreanId];
     }
 
-    // Gabungkan array-array obat dari form jadi satu daftar valid
+    // Gabungkan array-array obat dari form jadi satu daftar valid.
+    // Satu baris form dapat berupa obat katalog (obat_id terisi) atau obat
+    // luar (nama_obat_luar terisi). Kedua jenis boleh dicampur.
     private static function resepValid(array $in): array {
         // Input bisa berisi array (banyak obat) maupun string (satu obat).
         // Samakan keduanya jadi array supaya satu resep pun tidak terlewat.
-        $obatIds  = isset($in['obat_id']) ? (array) $in['obat_id'] : [];
-        $jumlahs  = isset($in['jumlah']) ? (array) $in['jumlah'] : [];
-        $dosis    = isset($in['dosis']) ? (array) $in['dosis'] : [];
-        $aturan   = isset($in['aturan']) ? (array) $in['aturan'] : [];
-        $catatan  = isset($in['catatan']) ? (array) $in['catatan'] : [];
-        $hasil    = [];
+        $obatIds    = isset($in['obat_id']) ? array_values((array) $in['obat_id']) : [];
+        $namaLuar   = isset($in['nama_obat_luar']) ? array_values((array) $in['nama_obat_luar']) : [];
+        $satuanLuar = isset($in['satuan_luar']) ? array_values((array) $in['satuan_luar']) : [];
+        $jumlahs    = isset($in['jumlah']) ? array_values((array) $in['jumlah']) : [];
+        $dosis      = isset($in['dosis']) ? array_values((array) $in['dosis']) : [];
+        $aturan     = isset($in['aturan']) ? array_values((array) $in['aturan']) : [];
+        $catatan    = isset($in['catatan']) ? array_values((array) $in['catatan']) : [];
 
-        foreach ($obatIds as $i => $obatRaw) {
-            $obatId = (int) $obatRaw;
+        $baris = max(
+            count($obatIds),
+            count($namaLuar),
+            count($jumlahs),
+            count($dosis),
+            count($aturan),
+            count($catatan)
+        );
+
+        $hasilKatalog = [];
+        $hasilLuar    = [];
+
+        for ($i = 0; $i < $baris; $i++) {
+            $obatId = (int) ($obatIds[$i] ?? 0);
+            $nama   = trim((string) ($namaLuar[$i] ?? ''));
             $jumlah = (int) ($jumlahs[$i] ?? 0);
-            if ($obatId <= 0 || $jumlah <= 0) {
+
+            if ($jumlah <= 0) {
                 continue;
             }
+            if ($obatId <= 0 && $nama === '') {
+                continue;
+            }
+
             $teks = trim(
                 api_str($dosis, (string) $i) .
                 (api_str($aturan, (string) $i) !== '' ? ' - ' . api_str($aturan, (string) $i) : '') .
@@ -199,16 +261,30 @@ final class PemeriksaanService {
             );
             $teks = mb_substr($teks, 0, 100);
 
-            if (isset($hasil[$obatId])) {
-                $hasil[$obatId]['jumlah'] += $jumlah;
-            } else {
-                $hasil[$obatId] = [
-                    'obat_id' => $obatId,
-                    'jumlah'  => $jumlah,
-                    'aturan'  => $teks !== '' ? $teks : null,
-                ];
+            if ($obatId > 0) {
+                if (isset($hasilKatalog[$obatId])) {
+                    $hasilKatalog[$obatId]['jumlah'] += $jumlah;
+                } else {
+                    $hasilKatalog[$obatId] = [
+                        'obat_id'       => $obatId,
+                        'nama_obat_luar' => null,
+                        'satuan_luar'    => null,
+                        'jumlah'         => $jumlah,
+                        'aturan'         => $teks !== '' ? $teks : null,
+                    ];
+                }
+                continue;
             }
+
+            $hasilLuar[] = [
+                'obat_id'        => null,
+                'nama_obat_luar' => mb_substr($nama, 0, 150),
+                'satuan_luar'    => mb_substr(trim((string) ($satuanLuar[$i] ?? '')), 0, 20) ?: null,
+                'jumlah'         => $jumlah,
+                'aturan'         => $teks !== '' ? $teks : null,
+            ];
         }
-        return array_values($hasil);
+
+        return array_values(array_merge($hasilKatalog, $hasilLuar));
     }
 }

@@ -212,7 +212,7 @@ await fetch('/api/pasien/reservasi.php', {
 | `api/admin/reservasi.php` | POST | `checkin`, `reschedule`, `batal_reservasi`, `batal_walkin` | admin |
 | `api/admin/konfirmasi.php` | POST | Catat respons konfirmasi H-1 | admin |
 | `api/admin/obat.php` | POST | `create_obat`, `atur_stok`, `toggle_active_obat` | admin |
-| `api/admin/resep.php` | POST | Ubah status resep | admin |
+| `api/admin/resep.php` | POST | `proses_penyerahan`, `update_status_resep`, `cetak_resep` | admin |
 | `api/admin/notifikasi.php` | POST | Tandai semua notifikasi dibaca | admin |
 | `api/admin/kirim-informasi.php` | POST | Kirim pengumuman | admin |
 | `api/admin/pasien-offline.php` | POST | Daftarkan pasien walk-in | admin |
@@ -384,7 +384,7 @@ Konsekuensi free tier yang perlu diingat:
 - Jadwal yang sudah melewati jam selesai otomatis ditampilkan sebagai Selesai, tidak dihitung sebagai jadwal aktif, dan baru aktif kembali bila tanggal/jamnya diubah ke waktu yang akan datang. Status tersimpan tetap `buka/penuh/tutup`; `selesai` adalah status efektif yang dihitung `fn_status_efektif_jadwal()`, sehingga tidak memicu pembatalan reservasi seperti penutupan manual.
 - Nomor reservasi dan antrean dibuat otomatis.
 - Status antrean dan reservasi saling sinkron.
-- Perubahan stok obat tercatat di `log_stok_obat`.
+- Perubahan stok obat tercatat di `log_stok_obat`. Stok tidak dipotong saat dokter menulis resep, tetapi saat admin memproses penyerahan item. Item yang tidak diserahkan klinik berstatus `perlu_luar` dan dapat dicetak dari halaman Admin → Resep sebagai resep untuk ditebus di apotek luar.
 - Login gagal lima kali mengunci akun selama 15 menit.
 - Email unik tanpa membedakan huruf besar/kecil. Akun lama tanpa email tetap boleh ada; pasien yang mendaftar sendiri serta dokter/admin baru wajib memiliki email.
 - Token verifikasi email berlaku 24 jam dan token reset password 60 menit. Keduanya sekali pakai.

@@ -35,6 +35,12 @@ final class QueryDokterDetailResep {
         $stmt = db()->prepare("
             SELECT 
                 pm.*,
+                pm.data_pemeriksaan->>'diagnosa'       AS diagnosa,
+                pm.data_pemeriksaan->>'keluhan'        AS keluhan,
+                pm.data_pemeriksaan->>'catatan'        AS catatan,
+                pm.data_pemeriksaan->>'tekanan_darah'  AS tekanan_darah,
+                pm.data_pemeriksaan->>'suhu'           AS suhu,
+                pm.data_pemeriksaan->>'berat_badan'    AS berat_badan,
                 ps.nama AS nama_pasien,
                 ps.nim_nip,
                 ps.status_civitas,
@@ -60,10 +66,16 @@ final class QueryDokterDetailResep {
 
     public static function items(array $params) {
         $stmt = db()->prepare("
-                SELECT ro.id, ro.jumlah, ro.aturan_pakai,
-                       o.kode_obat, o.nama_obat, o.bentuk, o.satuan, o.keterangan
+                SELECT ro.id, ro.jumlah, ro.aturan_pakai, ro.status_item,
+                       ro.obat_id, ro.nama_obat_luar, ro.satuan_luar, ro.stok_dipotong,
+                       COALESCE(o.kode_obat, '-') AS kode_obat,
+                       COALESCE(o.nama_obat, ro.nama_obat_luar) AS nama_obat,
+                       COALESCE(o.bentuk, 'Obat luar') AS bentuk,
+                       COALESCE(o.satuan, ro.satuan_luar, '-') AS satuan,
+                       o.keterangan,
+                       (ro.obat_id IS NULL) AS is_luar
                 FROM resep_obat ro
-                JOIN obat o ON o.id = ro.obat_id
+                LEFT JOIN obat o ON o.id = ro.obat_id
                 WHERE ro.pemeriksaan_id = :pem_id
                 ORDER BY ro.id ASC
             ");

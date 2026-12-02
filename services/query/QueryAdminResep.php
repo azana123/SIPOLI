@@ -30,6 +30,8 @@ final class QueryAdminResep {
                 po.catatan AS catatan_apotek,
                 po.created_at,
                 po.waktu_diserahkan,
+                po.dicetak_at,
+                po.jumlah_cetak,
                 adm.nama AS nama_admin,
                 pm.id AS pemeriksaan_id,
                 pm.tanggal,
@@ -40,6 +42,7 @@ final class QueryAdminResep {
                 ps.nim_nip,
                 ps.riwayat_alergi,
                 d.nama AS nama_dokter,
+                d.no_str,
                 pol.nama AS nama_poli
             FROM permintaan_obat po
             JOIN pemeriksaan pm ON pm.id  = po.pemeriksaan_id
@@ -55,31 +58,60 @@ final class QueryAdminResep {
 
     public static function items(array $params) {
         $stmt = db()->prepare("
-                SELECT 
-                    ro.id AS resep_obat_id,
-                    ro.jumlah,
-                    ro.aturan_pakai,
-                    o.id AS obat_id,
-                    o.kode_obat,
-                    o.nama_obat,
-                    o.bentuk,
-                    o.satuan,
-                    o.stok AS stok_saat_ini,
-                    lso.stok_sebelum,
-                    lso.stok_sesudah
-                FROM resep_obat ro
-                JOIN obat o ON o.id = ro.obat_id
-                LEFT JOIN LATERAL (
-                    SELECT stok_sebelum, stok_sesudah
-                    FROM log_stok_obat l
-                    WHERE l.resep_obat_id = ro.id
-                    ORDER BY l.id DESC
-                    LIMIT 1
-                ) lso ON TRUE
-                WHERE ro.pemeriksaan_id = :pem_id
-                ORDER BY ro.id ASC
-            ");
+            SELECT
+                ro.id AS resep_obat_id,
+                ro.jumlah,
+                ro.aturan_pakai,
+                ro.obat_id,
+                ro.nama_obat_luar,
+                ro.satuan_luar,
+                ro.status_item,
+                ro.stok_dipotong,
+                ro.diproses_at,
+                o.kode_obat,
+                o.nama_obat,
+                o.bentuk,
+                o.satuan,
+                o.stok AS stok_saat_ini,
+                o.is_active,
+                o.tanggal_kadaluarsa,
+                COALESCE(o.nama_obat, ro.nama_obat_luar) AS nama_item,
+                COALESCE(o.satuan, ro.satuan_luar, '-') AS satuan_item,
+                COALESCE(o.bentuk, 'Obat luar') AS bentuk_item,
+                lso.stok_sebelum,
+                lso.stok_sesudah,
+                CASE
+                    WHEN ro.obat_id IS NULL THEN 'obat_luar'
+                    WHEN o.id IS NULL THEN 'tidak_ditemukan'
+                    WHEN NOT o.is_active THEN 'nonaktif'
+                    WHEN o.tanggal_kadaluarsa IS NOT NULL AND o.tanggal_kadaluarsa < fn_today() THEN 'kadaluarsa'
+                    WHEN o.stok <= 0 THEN 'habis'
+                    WHEN o.stok < ro.jumlah THEN 'kurang'
+                    ELSE 'tersedia'
+                END AS ketersediaan
+            FROM resep_obat ro
+            LEFT JOIN obat o ON o.id = ro.obat_id
+            LEFT JOIN LATERAL (
+                SELECT stok_sebelum, stok_sesudah
+                FROM log_stok_obat l
+                WHERE l.resep_obat_id = ro.id
+                ORDER BY l.id DESC
+                LIMIT 1
+            ) lso ON TRUE
+            WHERE ro.pemeriksaan_id = :pem_id
+            ORDER BY ro.id ASC
+        ");
         $stmt->execute($params);
         return $stmt;
+    }
+
+    /** @return array<string,string> */
+    public static function pengaturanKlinik(): array {
+        $rows = db()->query("SELECT kunci, nilai FROM pengaturan_klinik")->fetchAll();
+        $hasil = [];
+        foreach ($rows as $row) {
+            $hasil[(string) $row['kunci']] = (string) $row['nilai'];
+        }
+        return $hasil;
     }
 }
