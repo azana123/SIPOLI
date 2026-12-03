@@ -108,13 +108,13 @@ if ($apakahLogin) {
                     <div class="duration-700 ease-in-out transition-transform h-full" data-carousel-item="active">
                         <img src="./assets/img/modal-img.png" class="block w-full h-full object-cover object-center" alt="Konsultasi Mental Health">
                         <div class="absolute inset-0 flex flex-col justify-center items-start pl-16 pr-24 z-10 bg-linear-to-r from-teal-900/60 via-teal-900/20 to-transparent">
-                            <div class="inline-flex items-center gap-1.5 bg-[#0e5c68]/90 text-white rounded-full pr-3 pl-1 py-1 text-xs font-semibold mb-3">
-                                <span class="w-5 h-5 rounded-full bg-[#1e8e9e] flex items-center justify-center">
-                                    <i class="fas fa-calendar-alt text-[11px] text-white"></i>
+                            <div class="inline-flex items-center gap-1.5 bg-[#0e5c68]/90 text-white rounded-full pr-5 pl-1 py-1 text-xs font-semibold mb-3">
+                                <span class="w-10 h-10 rounded-full bg-[#1e8e9e] flex items-center justify-center">
+                                    <i class="fas fa-calendar-alt text-base text-white"></i>
                                 </span>
-                                <span class="tracking-wide">Konsultasi Online</span>
+                                <span class="tracking-wide text-base">Konsultasi Online</span>
                             </div>
-                            <h2 class="text-white font-extrabold text-3xl md:text-4xl lg:text-5xl leading-tight mb-2">
+                            <h2 class="text-white font-extrabold text-3xl md:text-5xl lg:text-6xl leading-tight mb-2">
                                 Konsultasi <span class="block text-[#a0f2ff]">Mental Health</span>
                             </h2>
                             <p class="text-white/90 text-sm md:text-base max-w-[50%] leading-snug mb-4">
@@ -128,13 +128,13 @@ if ($apakahLogin) {
                     <div class="hidden duration-700 ease-in-out transition-transform h-full" data-carousel-item>
                         <img src="./assets/img/modal-img.png" class="block w-full h-full object-cover object-center" alt="Buat Janji Dengan Dokter">
                         <div class="absolute inset-0 flex flex-col justify-center items-start pl-16 pr-24 z-10 bg-linear-to-r from-teal-900/60 via-teal-900/20 to-transparent">
-                            <div class="inline-flex items-center gap-1.5 bg-[#0e5c68]/90 text-white rounded-full pr-3 pl-1 py-1 text-xs font-semibold mb-3">
-                                <span class="w-5 h-5 rounded-full bg-[#1e8e9e] flex items-center justify-center">
-                                    <i class="fas fa-user-md text-[11px] text-white"></i>
+                            <div class="inline-flex items-center gap-1.5 bg-[#0e5c68]/90 text-white rounded-full pr-5 pl-1 py-1 text-xs font-semibold mb-3">
+                                <span class="w-10 h-10 rounded-full bg-[#1e8e9e] flex items-center justify-center">
+                                    <i class="fas fa-user-md text-base text-white"></i>
                                 </span>
-                                <span class="tracking-wide">Mudah & Fleksibel</span>
+                                <span class="tracking-wide text-base">Mudah & Fleksibel</span>
                             </div>
-                            <h2 class="text-white font-extrabold text-3xl md:text-4xl lg:text-5xl leading-tight mb-2">
+                            <h2 class="text-white font-extrabold text-3xl md:text-5xl lg:text-6xl leading-tight mb-2">
                                 Buat Janji <span class="block text-[#a0f2ff]">Dengan Dokter</span>
                             </h2>
                             <p class="text-white/90 text-sm md:text-base max-w-[50%] leading-snug">
@@ -145,13 +145,13 @@ if ($apakahLogin) {
                     <div class="hidden duration-700 ease-in-out transition-transform h-full" data-carousel-item>
                         <img src="./assets/img/modal-img.png" class="block w-full h-full object-cover object-center" alt="Butuh Bantuan Medis">
                         <div class="absolute inset-0 flex flex-col justify-center items-start pl-16 pr-24 z-10 bg-linear-to-r from-teal-900/60 via-teal-900/20 to-transparent">
-                            <div class="inline-flex items-center gap-1.5 bg-[#0e5c68]/90 text-white rounded-full pr-3 pl-1 py-1 text-xs font-semibold mb-3">
-                                <span class="w-5 h-5 rounded-full bg-[#1e8e9e] flex items-center justify-center">
-                                    <i class="fas fa-user-md text-[11px] text-white"></i>
+                            <div class="inline-flex items-center gap-1.5 bg-[#0e5c68]/90 text-white rounded-full pr-5 pl-1 py-1 text-xs font-semibold mb-3">
+                                <span class="w-10 h-10 rounded-full bg-[#1e8e9e] flex items-center justify-center">
+                                    <i class="fas fa-user-md text-base text-white"></i>
                                 </span>
-                                <span class="tracking-wide">Dokter Profesional</span>
+                                <span class="tracking-wide text-base">Dokter Profesional</span>
                             </div>
-                            <h2 class="text-white font-extrabold text-3xl md:text-4xl lg:text-5xl leading-tight mb-2">
+                            <h2 class="text-white font-extrabold text-3xl md:text-5xl lg:text-6xl leading-tight mb-2">
                                 Butuh Bantuan <span class="block text-[#a0f2ff]">Medis?</span>
                             </h2>
                             <p class="text-white/90 text-sm md:text-base max-w-[50%] leading-snug">
@@ -296,7 +296,7 @@ if ($apakahLogin) {
                         <!-- Card Konseling -->
                         <a href="./users/jadwal-pemeriksaan.php?poli_id=3" class="group flex flex-col items-center justify-center bg-neutral-primary-soft p-4 md:py-6 border border-primary rounded-base shadow-md/50 shadow-primary-400 hover:bg-primary transition-all duration-300 ease-in-out">
                             <div class="icon mb-2 md:mb-3">
-                                <i class="fas fa-brain text-3xl md:text-4xl text-primary group-hover:text-white transition-colors duration-300"></i>
+                                <i class="fas fa-heart text-3xl md:text-4xl text-primary group-hover:text-white transition-colors duration-300"></i>
                             </div>
                             <h5 class="text-base md:text-lg tracking-tight text-heading font-medium group-hover:text-white transition-colors duration-300 text-center">Konseling</h5>
                         </a>
