@@ -29,30 +29,48 @@ jobs:
         run: gzip app.tar
 
       - name: Deploy to SnapDeploy
-        if: env.HAS_CREDS == 'true'
         env:
-          HAS_CREDS: ${{ secrets.SNAPDEPLOY_API_KEY != '' && secrets.SNAPDEPLOY_CONTAINER_ID != '' }}
-          API_KEY: ${{ secrets.SNAPDEPLOY_API_KEY }}
-          CONTAINER_ID: ${{ secrets.SNAPDEPLOY_CONTAINER_ID }}
+          SNAPDEPLOY_API_KEY: ${{ secrets.SNAPDEPLOY_API_KEY }}
+          SNAPDEPLOY_CONTAINER_ID: ${{ secrets.SNAPDEPLOY_CONTAINER_ID }}
         run: |
+          set -euo pipefail
+          : "${SNAPDEPLOY_API_KEY:?secret SNAPDEPLOY_API_KEY belum diisi}"
+          : "${SNAPDEPLOY_CONTAINER_ID:?secret SNAPDEPLOY_CONTAINER_ID belum diisi}"
+
+          API="https://snapdeploy.dev"
           FILE_SIZE=$(stat -c%s app.tar.gz)
+          echo "Ukuran upload: $FILE_SIZE bytes"
 
-          UPLOAD_RES=$(curl -fsS \
-            -H "X-API-Key: $API_KEY" \
-            "https://snapdeploy.dev")
+          UPLOAD_RES=$(curl -sS \
+            -H "X-API-Key: $SNAPDEPLOY_API_KEY" \
+            "$API/api/mobile/deploy/image-upload-url?filename=app.tar.gz&contentType=application%2Fgzip&size=$FILE_SIZE")
 
-          UPLOAD_URL=$(echo "$UPLOAD_RES" | jq -r '.uploadUrl')
-          S3_KEY=$(echo "$UPLOAD_RES" | jq -r '.s3Key')
+          echo "$UPLOAD_RES"
+
+          UPLOAD_URL=$(echo "$UPLOAD_RES" | jq -r '.uploadUrl // empty')
+          S3_KEY=$(echo "$UPLOAD_RES" | jq -r '.s3Key // empty')
+
+          if [ -z "$UPLOAD_URL" ] || [ -z "$S3_KEY" ]; then
+            echo "::error::SnapDeploy tidak mengembalikan uploadUrl/s3Key. Cek API key (scope deploy) dan ukuran file."
+            exit 1
+          fi
 
           curl -fsS -X PUT \
             -H "Content-Type: application/gzip" \
             --upload-file app.tar.gz \
             "$UPLOAD_URL"
 
-          curl -fsS -X POST \
-            -H "X-API-Key: $API_KEY" \
-            -H "Idempotency-Key: deploy-${{ github.sha }}" \
+          HTTP_CODE=$(curl -sS -o deploy.json -w '%{http_code}' -X POST \
+            -H "X-API-Key: $SNAPDEPLOY_API_KEY" \
+            -H "Idempotency-Key: deploy-${GITHUB_SHA}" \
             -H "X-SnapDeploy-Client: mcp/github-actions" \
             -H "Content-Type: application/json" \
-            -d "{\"containerId\": \"$CONTAINER_ID\", \"s3Key\": \"$S3_KEY\"}" \
-            "https://snapdeploy.dev"
+            --data "$(jq -n --arg cid "$SNAPDEPLOY_CONTAINER_ID" --arg key "$S3_KEY" '{containerId: $cid, s3Key: $key}')" \
+            "$API/api/mobile/deploy/image/new-version")
+
+          cat deploy.json
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "::error::Deploy gagal (HTTP $HTTP_CODE)."
+            exit 1
+          fi
