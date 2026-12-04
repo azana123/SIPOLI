@@ -26,11 +26,20 @@ BEGIN
         v_id := (to_jsonb(NEW) ->> 'id')::BIGINT;
     END IF;
 
+    -- TG_ARGV berisi nama kolom sensitif dari CREATE TRIGGER. Pada trigger
+    -- tanpa argumen nilainya bisa NULL, jadi jangan langsung dikurangkan:
+    -- jsonb - NULL::text[] akan menghasilkan NULL dan menghapus seluruh data.
     IF TG_OP IN ('UPDATE', 'DELETE') THEN
-        v_lama := to_jsonb(OLD) - 'password_hash' - TG_ARGV;
+        v_lama := to_jsonb(OLD) - 'password_hash';
+        IF TG_NARGS > 0 THEN
+            v_lama := v_lama - TG_ARGV;
+        END IF;
     END IF;
     IF TG_OP IN ('INSERT', 'UPDATE') THEN
-        v_baru := to_jsonb(NEW) - 'password_hash' - TG_ARGV;
+        v_baru := to_jsonb(NEW) - 'password_hash';
+        IF TG_NARGS > 0 THEN
+            v_baru := v_baru - TG_ARGV;
+        END IF;
     END IF;
 
     IF TG_OP = 'UPDATE' THEN
@@ -51,11 +60,11 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Tanda kesehatan dan isi pemeriksaan tidak disimpan di audit.
+-- Seluruh isi klinis pemeriksaan berada di kolom JSONB data_pemeriksaan,
+-- jadi kolom itulah yang dibuang dari data_lama/data_baru (bukan nama field
+-- di dalam JSON-nya, karena field itu bukan kolom tabel).
 CREATE TRIGGER trg_audit_pemeriksaan AFTER INSERT OR UPDATE OR DELETE ON pemeriksaan
-    FOR EACH ROW EXECUTE FUNCTION fn_audit(
-        'keluhan', 'diagnosa', 'tindakan', 'catatan', 'tindak_lanjut',
-        'tekanan_darah', 'suhu', 'nadi', 'berat_badan', 'tinggi_badan');
+    FOR EACH ROW EXECUTE FUNCTION fn_audit('data_pemeriksaan');
 
 CREATE TRIGGER trg_audit_resep_obat  AFTER INSERT OR UPDATE OR DELETE ON resep_obat
     FOR EACH ROW EXECUTE FUNCTION fn_audit();

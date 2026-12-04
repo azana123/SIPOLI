@@ -10,6 +10,7 @@ final class JadwalService {
         $jamSelesai = api_str($in, 'jam_selesai');
         $kuota      = api_bool($in, 'tanpa_batas') ? null : (api_int($in, 'kuota') ?: null);
         $publikasi  = api_bool($in, 'dipublikasi');
+        $jumlahHari = api_int($in, 'jumlah_hari', 1);
 
         if ($poliId <= 0 || $tanggal === '' || $jamMulai === '' || $jamSelesai === '') {
             throw new ApiException('Poli, tanggal, jam mulai, dan jam selesai wajib diisi.');
@@ -17,36 +18,169 @@ final class JadwalService {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
             throw new ApiException('Format tanggal tidak valid.');
         }
+        if ($jamSelesai <= $jamMulai) {
+            throw new ApiException('Jam selesai harus lebih lambat dari jam mulai.');
+        }
+        if ($jumlahHari < 1) {
+            $jumlahHari = 1;
+        }
+        if ($jumlahHari > 7) {
+            throw new ApiException('Jadwal dapat dibuat maksimal untuk 7 hari berturut-turut.');
+        }
 
-        $id = api_transaction(static function (PDO $pdo) use (
-            $poliId, $dokterId, $tanggal, $jamMulai, $jamSelesai, $kuota, $publikasi
-        ): int {
-            // Tolak pembuatan jadwal yang waktunya sudah lewat.
-            $stmtCek = $pdo->prepare("
-                SELECT fn_status_efektif_jadwal('buka', CAST(:tanggal AS date), CAST(:selesai AS time))
-            ");
-            $stmtCek->execute([':tanggal' => $tanggal, ':selesai' => $jamSelesai]);
-            if ($stmtCek->fetchColumn() === 'selesai') {
-                throw new ApiException('Tidak dapat membuat jadwal yang sudah lewat waktunya.');
+        $hasil = api_transaction(static function (PDO $pdo) use (
+            $poliId, $dokterId, $tanggal, $jamMulai, $jamSelesai, $kuota, $publikasi, $jumlahHari
+        ): array {
+            $today   = (string) $pdo->query('SELECT fn_today()::text')->fetchColumn();
+            $maxDate = (new DateTimeImmutable($today))->modify('+7 days')->format('Y-m-d');
+
+            if ($tanggal < $today) {
+                throw new ApiException('Tanggal mulai tidak boleh sebelum hari ini.');
+            }
+            if ($tanggal > $maxDate) {
+                throw new ApiException('Jadwal hanya dapat dibuat sampai ' . self::tanggalIndo($maxDate) . ' (H+7).');
             }
 
-            $stmt = $pdo->prepare("
+            $mulai        = new DateTimeImmutable($tanggal);
+            $sisaHari     = (int) $mulai->diff(new DateTimeImmutable($maxDate))->days + 1;
+            $maksimalHari = min(7, $sisaHari);
+            if ($jumlahHari > $maksimalHari) {
+                throw new ApiException(
+                    'Rentang jadwal melebihi batas H+7. Mulai ' . self::tanggalIndo($tanggal)
+                    . ' maksimal ' . $maksimalHari . ' hari (s.d. ' . self::tanggalIndo($maxDate) . ').'
+                );
+            }
+
+            $namaDokter = '';
+            if ($dokterId !== null) {
+                $stmtDokter = $pdo->prepare('SELECT nama FROM dokter WHERE id = :id');
+                $stmtDokter->execute([':id' => $dokterId]);
+                $namaDokter = (string) ($stmtDokter->fetchColumn() ?: '');
+                if ($namaDokter === '') {
+                    throw new ApiException('Dokter tidak ditemukan.');
+                }
+            }
+
+            $stmtCekWaktu = $pdo->prepare("
+                SELECT fn_status_efektif_jadwal('buka', CAST(:tanggal AS date), CAST(:selesai AS time))
+            ");
+            $stmtCekJadwal = $pdo->prepare("
+                SELECT 1
+                  FROM jadwal
+                 WHERE poli_id = :poli
+                   AND tanggal = :tanggal
+                   AND jam_mulai = CAST(:mulai AS time)
+                 LIMIT 1
+            ");
+            $stmtCekDokter = $pdo->prepare("
+                SELECT j.jam_mulai::text AS jam_mulai, j.jam_selesai::text AS jam_selesai
+                  FROM jadwal j
+                 WHERE j.dokter_id = :dokter
+                   AND j.tanggal = :tanggal
+                   AND j.status <> 'tutup'
+                   AND j.jam_mulai < CAST(:selesai AS time)
+                   AND j.jam_selesai > CAST(:mulai AS time)
+                 LIMIT 1
+            ");
+            $stmtInsert = $pdo->prepare("
                 INSERT INTO jadwal (poli_id, dokter_id, tanggal, jam_mulai, jam_selesai, kuota, dipublikasi)
                 VALUES (:poli, :dokter, :tanggal, :mulai, :selesai, :kuota, :publikasi)
+                ON CONFLICT DO NOTHING
                 RETURNING id
             ");
-            $stmt->bindValue(':poli', $poliId, PDO::PARAM_INT);
-            $stmt->bindValue(':dokter', $dokterId, $dokterId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
-            $stmt->bindValue(':tanggal', $tanggal);
-            $stmt->bindValue(':mulai', $jamMulai);
-            $stmt->bindValue(':selesai', $jamSelesai);
-            $stmt->bindValue(':kuota', $kuota, $kuota === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
-            $stmt->bindValue(':publikasi', $publikasi, PDO::PARAM_BOOL);
-            $stmt->execute();
-            return (int) $stmt->fetchColumn();
+
+            $dibuat   = [];
+            $dilewati = [];
+
+            for ($i = 0; $i < $jumlahHari; $i++) {
+                $tgl = $mulai->modify('+' . $i . ' days')->format('Y-m-d');
+
+                // Sesi hari ini yang jam selesainya sudah lewat tidak bisa dibuat.
+                $stmtCekWaktu->execute([':tanggal' => $tgl, ':selesai' => $jamSelesai]);
+                if ($stmtCekWaktu->fetchColumn() === 'selesai') {
+                    $dilewati[] = [
+                        'tanggal' => $tgl,
+                        'alasan'  => self::tanggalIndo($tgl) . ' waktunya sudah lewat.',
+                    ];
+                    continue;
+                }
+
+                $stmtCekJadwal->execute([
+                    ':poli'    => $poliId,
+                    ':tanggal' => $tgl,
+                    ':mulai'   => $jamMulai,
+                ]);
+                if ($stmtCekJadwal->fetchColumn() !== false) {
+                    $dilewati[] = [
+                        'tanggal' => $tgl,
+                        'alasan'  => self::tanggalIndo($tgl) . ' sudah ada jadwal pada jam tersebut.',
+                    ];
+                    continue;
+                }
+
+                if ($dokterId !== null) {
+                    $stmtCekDokter->execute([
+                        ':dokter'  => $dokterId,
+                        ':tanggal' => $tgl,
+                        ':mulai'   => $jamMulai,
+                        ':selesai' => $jamSelesai,
+                    ]);
+                    $bentrok = $stmtCekDokter->fetch();
+                    if ($bentrok) {
+                        $dilewati[] = [
+                            'tanggal' => $tgl,
+                            'alasan'  => self::tanggalIndo($tgl) . ' untuk dokter ' . $namaDokter
+                                . ' sudah ada jadwal pukul ' . FormatPasien::jam($bentrok['jam_mulai'])
+                                . '–' . FormatPasien::jam($bentrok['jam_selesai']) . '.',
+                        ];
+                        continue;
+                    }
+                }
+
+                $stmtInsert->bindValue(':poli', $poliId, PDO::PARAM_INT);
+                $stmtInsert->bindValue(':dokter', $dokterId, $dokterId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+                $stmtInsert->bindValue(':tanggal', $tgl);
+                $stmtInsert->bindValue(':mulai', $jamMulai);
+                $stmtInsert->bindValue(':selesai', $jamSelesai);
+                $stmtInsert->bindValue(':kuota', $kuota, $kuota === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+                $stmtInsert->bindValue(':publikasi', $publikasi, PDO::PARAM_BOOL);
+                $stmtInsert->execute();
+                $id = $stmtInsert->fetchColumn();
+
+                if ($id === false) {
+                    // Bisa terjadi bila ada request lain yang menyisipkan jadwal
+                    // setelah pengecekan konflik di atas.
+                    $dilewati[] = [
+                        'tanggal' => $tgl,
+                        'alasan'  => self::tanggalIndo($tgl) . ' bentrok dengan jadwal lain.',
+                    ];
+                    continue;
+                }
+
+                $dibuat[] = ['id' => (int) $id, 'tanggal' => $tgl];
+            }
+
+            if ($dibuat === []) {
+                throw new ApiException(
+                    'Tidak ada jadwal yang dibuat. ' . implode(' ', array_column($dilewati, 'alasan'))
+                );
+            }
+
+            $pesan = count($dibuat) . ' jadwal dibuat.';
+            if ($dilewati !== []) {
+                $pesan .= ' ' . count($dilewati) . ' dilewati: ' . implode(' ', array_column($dilewati, 'alasan'));
+            }
+
+            return [
+                'id'       => $dibuat[0]['id'],
+                'tanggal'  => $tanggal,
+                'dibuat'   => $dibuat,
+                'dilewati' => $dilewati,
+                'message'  => $pesan,
+            ];
         });
 
-        return ['id' => $id, 'tanggal' => $tanggal];
+        return $hasil;
     }
 
     public static function update(array $in): array {
@@ -154,5 +288,17 @@ final class JadwalService {
         });
 
         return ['id' => $id];
+    }
+
+    private static function tanggalIndo(string $tanggal): string {
+        $bulan = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $ts = strtotime($tanggal);
+        if ($ts === false) {
+            return $tanggal;
+        }
+        return (int) date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)] . ' ' . date('Y', $ts);
     }
 }

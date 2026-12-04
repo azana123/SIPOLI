@@ -1,6 +1,6 @@
 -- =====================================================================
 -- TABEL   : user_tokens
--- URUTAN  : tables/21
+-- URUTAN  : tables/20
 -- ISI     : token verifikasi email & reset password (disimpan sebagai hash)
 -- DEPEND  : tables/01_users.sql
 -- =====================================================================

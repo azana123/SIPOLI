@@ -48,3 +48,10 @@ if (!function_exists('db')) {
         return $pdo;
     }
 }
+
+// Mulai sesi setelah PDO siap. Default production: simpan sesi di database
+// (SESSION_DRIVER=database). Set SESSION_DRIVER=file untuk pengembangan lokal.
+if (!defined('APP_SKIP_SESSION')) {
+    require_once __DIR__ . '/session.php';
+    app_start_session($pdo);
+}

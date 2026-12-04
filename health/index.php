@@ -8,6 +8,7 @@ try {
     // Mode "throw" membuat kegagalan koneksi bisa ditangkap di sini,
     // bukan di-exit oleh config/database.php.
     define('DB_CONNECT_MODE', 'throw');
+    define('APP_SKIP_SESSION', true);
     require_once dirname(__DIR__) . '/config/database.php';
 
     // Health check harus ikut mengawasi dependency utama aplikasi.

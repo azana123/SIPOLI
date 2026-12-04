@@ -13,7 +13,4 @@ final class QueryDokterSidebar {
         return $stmt;
     }
 
-    public static function admKontak() {
-        return db()->query("SELECT nama, no_hp FROM fn_kontak_admin() LIMIT 1")->fetch();
-    }
 }

@@ -4,7 +4,7 @@ BEGIN;
 
 \ir 00_common.sql
 
--- 1. Tabel (21 Entitas)
+-- 1. Tabel (20 Entitas)
 \ir tables/01_users.sql
 \ir tables/02_poli.sql
 \ir tables/03_pasien.sql
@@ -24,10 +24,9 @@ BEGIN;
 \ir tables/17_audit_log.sql
 \ir tables/18_data_civitas.sql
 \ir tables/19_pengaturan_klinik.sql
-\ir tables/20_jadwal_admin.sql
-\ir tables/21_user_tokens.sql
+\ir tables/20_user_tokens.sql
 
--- 2. Fitur (28 Modul Trigger, Function & View)
+-- 2. Fitur (27 Modul Trigger, Function & View)
 \ir features/01_autentikasi.sql
 \ir features/02_audit_log.sql
 \ir features/03_notifikasi_admin.sql
@@ -55,7 +54,6 @@ BEGIN;
 \ir features/25_job_scheduler.sql
 \ir features/26_views_dashboard.sql
 \ir features/27_validasi_civitas.sql
-\ir features/28_kontak_admin.sql
 
 -- 3. Data Awal (Seeds)
 \ir seeds/01_poli.sql

@@ -32,8 +32,7 @@ sql
 │   ├── 24_job_antrean.sql
 │   ├── 25_job_scheduler.sql
 │   ├── 26_views_dashboard.sql
-│   ├── 27_validasi_civitas.sql
-│   └── 28_kontak_admin.sql
+│   └── 27_validasi_civitas.sql
 ├── install.sql
 ├── seeds
 │   ├── 01_poli.sql
@@ -59,8 +58,7 @@ sql
     ├── 17_audit_log.sql
     ├── 18_data_civitas.sql
     ├── 19_pengaturan_klinik.sql
-    ├── 20_jadwal_admin.sql
-    └── 21_user_tokens.sql
+    └── 20_user_tokens.sql
 ```
 ## Install
 Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
@@ -89,54 +87,43 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 | 17 | `tables/17_audit_log.sql` | audit_log: jejak perubahan data penting |
 | 18 | `tables/18_data_civitas.sql` | data_civitas: data mockup dari civitas akademika polinema |
 | 19 | `tables/19_pengaturan_klinik.sql` | pengaturan_klinik: identitas klinik untuk kop resep |
-| 20 | `tables/20_jadwal_admin.sql` | jadwal_admin: jadwal tugas admin |
-| 21 | `tables/21_user_tokens.sql` | user_tokens: token verifikasi email & reset password |
-| 22 | `features/01_autentikasi.sql` | Autentikasi: lockout login & konsistensi role akun |
-| 23 | `features/02_audit_log.sql` | Audit log perubahan data penting |
-| 24 | `features/03_notifikasi_admin.sql` | Helper notifikasi ke semua admin aktif |
-| 25 | `features/04_jadwal_validasi.sql` | Validasi jadwal, hitung status buka/penuh, sinkron saat kuota berubah |
-| 26 | `features/05_jadwal_ditutup.sql` | Jadwal ditutup: batalkan reservasi aktif + notifikasi pasien |
-| 27 | `features/06_jadwal_penugasan_dokter.sql` | Notifikasi ke dokter saat ditugaskan ke jadwal |
-| 28 | `features/07_jadwal_generate.sql` | Generate jadwal dari template mingguan |
-| 29 | `features/08_reservasi_validasi.sql` | Validasi kuota, publikasi, jendela H-7..H-1, dan transisi status reservasi |
-| 30 | `features/09_reservasi_nomor_otomatis.sql` | Nomor reservasi otomatis + auto-konfirmasi bila dibuat di H-1 |
-| 31 | `features/10_reservasi_sinkron_jadwal.sql` | Sinkron status jadwal (buka/penuh) saat reservasi berubah |
-| 32 | `features/11_reservasi_konfirmasi.sql` | Konfirmasi kehadiran pasien |
-| 33 | `features/12_reservasi_reschedule.sql` | Reschedule reservasi (maksimal 1x) |
-| 34 | `features/13_antrean_nomor_otomatis.sql` | Nomor antrean otomatis per poli per hari |
-| 35 | `features/14_antrean_validasi.sql` | Validasi pembuatan antrean (termasuk jam layanan walk-in) + guard transisi status |
-| 36 | `features/15_antrean_sinkron_reservasi.sql` | Status antrean -> status reservasi (hadir / tidak_hadir) |
-| 37 | `features/16_antrean_panggil.sql` | Panggil pasien berikutnya untuk satu dokter |
-| 38 | `features/17_pemeriksaan_validasi.sql` | Validasi pemeriksaan (antrean, dokter, data turunan) |
-| 39 | `features/18_pemeriksaan_selesaikan_antrean.sql` | Submit pemeriksaan -> antrean & reservasi selesai -> panggil berikutnya |
-| 40 | `features/19_stok_obat_core.sql` | Jalur tunggal perubahan stok + tambah stok oleh admin |
-| 41 | `features/20_stok_resep.sql` | Pemrosesan penyerahan obat: stok hanya berkurang saat admin menyerahkan item; sisanya menjadi resep luar |
-| 42 | `features/21_stok_peringatan.sql` | Peringatan stok minimum & obat hampir kadaluarsa |
-| 43 | `features/22_permintaan_obat.sql` | Resep -> permintaan obat + notifikasi admin apotek |
-| 44 | `features/23_job_reservasi.sql` | Job: kirim konfirmasi H-1 & batalkan yang tidak konfirmasi |
-| 45 | `features/24_job_antrean.sql` | Job: generate antrean harian & tutup hari |
-| 46 | `features/25_job_scheduler.sql` | Pintu masuk scheduler (fn_job_pagi, fn_job_malam) |
-| 47 | `features/26_views_dashboard.sql` | View untuk dashboard & layar antrean |
-| 48 | `features/27_validasi_civitas.sql` | Validasi pasien apakah termasuk civitas akademika/tidak, termasuk registrasi dengan email |
-| 49 | `features/28_kontak_admin.sql` | Kontak admin yang sedang bertugas (menu Hubungi Admin) |
-| 50 | `seeds/01_poli.sql` | Seed 3 poli (kuota contoh) |
-| 51 | `seeds/02_data_civitas.sql` | Seed data civitas akademika untuk pencocokan registrasi |
-| 52 | `seeds/03_pengaturan_klinik.sql` | Seed identitas klinik untuk kop resep luar |
+| 20 | `tables/20_user_tokens.sql` | user_tokens: token verifikasi email & reset password |
+| 21 | `features/01_autentikasi.sql` | Autentikasi: lockout login & konsistensi role akun |
+| 22 | `features/02_audit_log.sql` | Audit log perubahan data penting |
+| 23 | `features/03_notifikasi_admin.sql` | Helper notifikasi ke semua admin aktif |
+| 24 | `features/04_jadwal_validasi.sql` | Validasi jadwal, hitung status buka/penuh, sinkron saat kuota berubah |
+| 25 | `features/05_jadwal_ditutup.sql` | Jadwal ditutup: batalkan reservasi aktif + notifikasi pasien |
+| 26 | `features/06_jadwal_penugasan_dokter.sql` | Notifikasi ke dokter saat ditugaskan ke jadwal |
+| 27 | `features/07_jadwal_generate.sql` | Generate jadwal dari template mingguan |
+| 28 | `features/08_reservasi_validasi.sql` | Validasi kuota, publikasi, jendela hari ini..H+7, dan transisi status reservasi |
+| 29 | `features/09_reservasi_nomor_otomatis.sql` | Nomor reservasi otomatis + auto-konfirmasi bila dibuat di H-1 |
+| 30 | `features/10_reservasi_sinkron_jadwal.sql` | Sinkron status jadwal (buka/penuh) saat reservasi berubah |
+| 31 | `features/11_reservasi_konfirmasi.sql` | Konfirmasi kehadiran pasien |
+| 32 | `features/12_reservasi_reschedule.sql` | Reschedule reservasi (maksimal 1x) |
+| 33 | `features/13_antrean_nomor_otomatis.sql` | Nomor antrean otomatis per poli per hari |
+| 34 | `features/14_antrean_validasi.sql` | Validasi pembuatan antrean (termasuk jam layanan walk-in) + guard transisi status |
+| 35 | `features/15_antrean_sinkron_reservasi.sql` | Status antrean -> status reservasi (hadir / tidak_hadir) |
+| 36 | `features/16_antrean_panggil.sql` | Panggil pasien berikutnya untuk satu dokter |
+| 37 | `features/17_pemeriksaan_validasi.sql` | Validasi pemeriksaan (antrean, dokter, data turunan) |
+| 38 | `features/18_pemeriksaan_selesaikan_antrean.sql` | Submit pemeriksaan -> antrean & reservasi selesai -> panggil berikutnya |
+| 39 | `features/19_stok_obat_core.sql` | Jalur tunggal perubahan stok + tambah stok oleh admin |
+| 40 | `features/20_stok_resep.sql` | Pemrosesan penyerahan obat: stok hanya berkurang saat admin menyerahkan item; sisanya menjadi resep luar |
+| 41 | `features/21_stok_peringatan.sql` | Peringatan stok minimum & obat hampir kadaluarsa |
+| 42 | `features/22_permintaan_obat.sql` | Resep -> permintaan obat + notifikasi admin apotek |
+| 43 | `features/23_job_reservasi.sql` | Job: kirim konfirmasi H-1 & batalkan yang tidak konfirmasi |
+| 44 | `features/24_job_antrean.sql` | Job: generate antrean harian & tutup hari |
+| 45 | `features/25_job_scheduler.sql` | Pintu masuk scheduler (fn_job_pagi, fn_job_malam) |
+| 46 | `features/26_views_dashboard.sql` | View untuk dashboard & layar antrean |
+| 47 | `features/27_validasi_civitas.sql` | Validasi pasien apakah termasuk civitas akademika/tidak, termasuk registrasi dengan email |
+| 48 | `seeds/01_poli.sql` | Seed 3 poli (kuota contoh) |
+| 49 | `seeds/02_data_civitas.sql` | Seed data civitas akademika untuk pencocokan registrasi |
+| 50 | `seeds/03_pengaturan_klinik.sql` | Seed identitas klinik untuk kop resep luar |
 
 Aturan: semua `tables/` dijalankan sebelum `features/` (function SQL dan trigger butuh tabelnya), dan `seeds/` terakhir. Urutan di dalam `features/` sudah disusun menurut dependensi; fitur yang memanggil fitur lain mencantumkannya di baris `DEPEND`.
 
 ## Database yang sudah terpasang
 
-`install.sql` hanya dipakai untuk database baru. Database yang sudah berjalan
-(termasuk Neon) dimigrasikan dengan script di `database/neon/`:
-
-```bash
-psql "$DATABASE_URL" -f database/neon/2026-12-03_resep_cetak.sql
-```
-
-Script tersebut menambahkan kolom email/verifikasi, tabel `user_tokens`,
-memperbarui `fn_registrasi_pasien`, menambahkan kolom resep luar dan audit
-cetak resep, mengganti trigger potong stok dengan `fn_proses_resep_item`, serta
-mengisi identitas klinik. Script aman dijalankan ulang; backfill stok hanya
-berjalan sekali dan dicatat di tabel `schema_migrations`. Penjelasan lengkap
-ada di `database/neon/README.md`.
+`sql/` hanya untuk instalasi baru (fresh install) dan menjadi sumber kebenaran
+skema. Database yang sudah berjalan, termasuk Neon, sudah memiliki skema
+tersebut; tidak ada folder migrasi terpisah di repository ini. Bila perlu
+memasang ulang, buat database baru lalu jalankan `install.sql`.

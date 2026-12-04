@@ -21,26 +21,6 @@ if ($sbInisial === '') {
     $sbInisial = 'DR';
 }
 
-// Ambil kontak admin bertugas dari fungsi fn_kontak_admin()
-$linkBantuanAdmin = '#';
-$namaAdminJaga    = 'Admin Poliklinik';
-if (isset($pdo)) {
-    try {
-        $admKontak = QueryDokterSidebar::admKontak();
-        if ($admKontak && !empty($admKontak['no_hp'])) {
-            $namaAdminJaga = $admKontak['nama'];
-            $hpDigits      = preg_replace('/[^0-9]/', '', (string) $admKontak['no_hp']);
-            if (str_starts_with($hpDigits, '0')) {
-                $hpDigits = '62' . substr($hpDigits, 1);
-            }
-            $pesanWa          = rawurlencode("Halo Admin {$namaAdminJaga}, saya {$sbNama} ({$sbPoli}) ingin berkoordinasi terkait pelayanan poliklinik.");
-            $linkBantuanAdmin = "https://wa.me/{$hpDigits}?text={$pesanWa}";
-        }
-    } catch (PDOException $e) {
-        $linkBantuanAdmin = '#';
-    }
-}
-
 $activePage = $page_title ?? '';
 ?>
 <aside id="logo-sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen transition-transform -translate-x-full md:translate-x-0 md:relative md:h-auto" aria-label="Sidebar">
@@ -86,17 +66,8 @@ $activePage = $page_title ?? '';
             </li>
         </ul>
 
-        <!-- Bagian Bawah (Bantuan & Profil) -->
+        <!-- Bagian Bawah (Profil) -->
         <div class="mt-8">
-            <div class="bg-white/10 rounded-base p-4 mb-6">
-                <svg class="w-6 h-6 text-white mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
-                <h4 class="text-white font-bold mb-1">Butuh bantuan?</h4>
-                <p class="text-primary-100 text-xs mb-3">Hubungi <?= htmlspecialchars($namaAdminJaga, ENT_QUOTES, 'UTF-8') ?> untuk koordinasi pelayanan.</p>
-                <a href="<?= htmlspecialchars($linkBantuanAdmin, ENT_QUOTES, 'UTF-8') ?>" <?= $linkBantuanAdmin !== '#' ? 'target="_blank" rel="noopener"' : '' ?> class="text-white font-semibold text-sm flex items-center hover:underline">
-                    Hubungi admin &rarr;
-                </a>
-            </div>
-
             <hr class="border-primary-400 mb-6">
 
             <!-- Profil Dokter -->

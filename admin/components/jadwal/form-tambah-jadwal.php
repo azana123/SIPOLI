@@ -1,3 +1,8 @@
+<?php
+$todayForm   = $todayDb ?? date('Y-m-d');
+$maxForm     = date('Y-m-d', strtotime($todayForm . ' +7 days'));
+$tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $filterTanggal : $todayForm;
+?>
 <!-- Modal Tambah Jadwal Praktik -->
 <div id="modal-tambah-jadwal" data-modal-backdrop="static" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
     <div class="relative p-4 w-full max-w-lg max-h-full">
@@ -18,7 +23,7 @@
             </div>
 
             <!-- Modal Body (Form) -->
-            <form action="jadwal.php" method="POST" data-api-endpoint="/api/admin/jadwal.php" data-api-redirect="/admin/jadwal.php?tanggal=<?= urlencode($filterTanggal) ?>" class="p-5 space-y-5">
+            <form id="form-tambah-jadwal" action="jadwal.php" method="POST" data-api-endpoint="/api/admin/jadwal.php" data-api-redirect="/admin/jadwal.php?tanggal=<?= urlencode($filterTanggal) ?>" data-today="<?= e($todayForm) ?>" data-max-date="<?= e($maxForm) ?>" class="p-5 space-y-5">
                 <input type="hidden" name="action" value="create">
                 <input type="hidden" name="redirect_tanggal" value="<?= e($filterTanggal) ?>">
 
@@ -51,8 +56,29 @@
 
                 <!-- Baris 2: Tanggal -->
                 <div>
-                    <label for="add_tanggal" class="block mb-2 text-sm text-gray-500">Tanggal *</label>
-                    <input type="date" id="add_tanggal" name="tanggal" value="<?= e($filterTanggal) ?>" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                    <label for="add_tanggal" class="block mb-2 text-sm text-gray-500">Tanggal mulai *</label>
+                    <input type="date" id="add_tanggal" name="tanggal" value="<?= e($tanggalForm) ?>" min="<?= e($todayForm) ?>" max="<?= e($maxForm) ?>" onchange="syncJumlahHari()" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                </div>
+
+                <!-- Baris 2b: Jumlah hari -->
+                <div class="p-4 border border-primary-100 bg-primary-50/40 rounded">
+                    <label class="block mb-3 text-sm font-bold text-primary-700">Buat untuk berapa hari?</label>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="ubahJumlahHari(-1)" class="w-10 h-10 flex items-center justify-center bg-white border border-primary text-primary-600 rounded hover:bg-primary-50 transition-colors focus:ring-2 focus:ring-primary-300">
+                            <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 2">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h16"/>
+                            </svg>
+                        </button>
+                        <input type="hidden" id="add_jumlah_hari" name="jumlah_hari" value="1">
+                        <span id="add_jumlah_hari_display" class="text-xl font-normal text-gray-900 w-8 text-center">1</span>
+                        <button type="button" onclick="ubahJumlahHari(1)" class="w-10 h-10 flex items-center justify-center bg-primary text-white rounded hover:bg-primary-700 transition-colors focus:ring-2 focus:ring-primary-300">
+                            <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 18">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 1v16M1 9h16"/>
+                            </svg>
+                        </button>
+                        <span class="text-sm text-gray-500">hari</span>
+                    </div>
+                    <p id="add_jumlah_hari_hint" class="mt-2 text-xs text-gray-500">Jadwal dibuat berurutan sejak tanggal mulai. Maksimal 7 hari dan tidak melewati H+7.</p>
                 </div>
 
                 <!-- Baris 3: Jam Mulai & Jam Selesai -->
@@ -188,8 +214,65 @@ function ubahKuota(prefix, delta) {
     kuotaDisplay.textContent = val;
 }
 
+function batasHariJadwal() {
+    const form = document.getElementById('form-tambah-jadwal');
+    const input = document.getElementById('add_tanggal');
+    if (!form || !input || !input.value) return null;
+
+    const msHari = 86400000;
+    const start = new Date(input.value + 'T00:00:00');
+    const max = new Date(form.dataset.maxDate + 'T00:00:00');
+    let maks = Math.round((max - start) / msHari) + 1;
+    if (input.value < form.dataset.today) maks = 1;
+    maks = Math.max(1, Math.min(7, maks));
+
+    return { start: start, maks: maks };
+}
+
+function perbaruiJumlahHari(nilai, info) {
+    const hidden = document.getElementById('add_jumlah_hari');
+    const display = document.getElementById('add_jumlah_hari_display');
+    const hint = document.getElementById('add_jumlah_hari_hint');
+    if (!hidden || !display) return;
+
+    hidden.value = nilai;
+    display.textContent = nilai;
+
+    if (hint && info) {
+        const akhir = new Date(info.start.getTime() + (nilai - 1) * 86400000);
+        hint.textContent = 'Jadwal dibuat untuk ' + nilai + ' hari, s.d. ' +
+            akhir.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) +
+            ' (maksimal ' + info.maks + ' hari).';
+    }
+}
+
+function syncJumlahHari() {
+    const hidden = document.getElementById('add_jumlah_hari');
+    if (!hidden) return;
+
+    const info = batasHariJadwal();
+    if (!info) return;
+
+    let nilai = parseInt(hidden.value || '1', 10) || 1;
+    if (nilai > info.maks) nilai = info.maks;
+    if (nilai < 1) nilai = 1;
+    perbaruiJumlahHari(nilai, info);
+}
+
+function ubahJumlahHari(delta) {
+    const hidden = document.getElementById('add_jumlah_hari');
+    if (!hidden) return;
+
+    const info = batasHariJadwal();
+    let nilai = (parseInt(hidden.value || '1', 10) || 1) + delta;
+    if (nilai < 1) nilai = 1;
+    if (info && nilai > info.maks) nilai = info.maks;
+    perbaruiJumlahHari(nilai, info);
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     syncFormJadwal('add', false);
+    syncJumlahHari();
     if (document.getElementById('edit_poli_id')) {
         syncFormJadwal('edit', true);
     }

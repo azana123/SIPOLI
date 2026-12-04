@@ -153,7 +153,11 @@ File `.env` tidak ikut repository dan tidak ikut image Docker. Isi sendiri nilai
 | `DB_USER` | User database. |
 | `DB_PASSWORD` | Password database. |
 | `DB_SSLMODE` | `prefer` untuk lokal, `require` untuk Neon. |
+| `SESSION_DRIVER` | `database` (default, disarankan untuk produksi) atau `file` untuk pengembangan lokal. |
+| `SESSION_LIFETIME` | Umur sesi dalam detik, default `28800` (8 jam). |
 | `CRON_TOKEN` | Token rahasia untuk menjalankan `cron/pagi.php` dan `cron/malam.php` dari CLI. |
+
+Sesi disimpan di tabel `php_sessions` secara default. Ini membuat pengguna tidak ter-logout saat container/hosting restart dan memudahkan invalidasi sesi terpusat. Untuk lokal yang ingin menghindari query sesi tambahan, isi `SESSION_DRIVER=file`.
 
 Untuk Neon, cukup isi `DB_HOST` dengan alamat pooler dan `DB_SSLMODE=require`. Jangan menambahkan opsi koneksi `endpoint=...` secara manual: proxy Neon mengambil project dari SNI hostname, dan nilai endpoint yang tidak sama persis dengan SNI akan ditolak. `DB_ENDPOINT` tidak lagi dipakai.
 
@@ -163,7 +167,7 @@ Untuk Neon, cukup isi `DB_HOST` dengan alamat pooler dan `DB_SSLMODE=require`. J
 
 **Verifikasi email dan reset password.** Setelah registrasi, SIPOLI mengirim tautan verifikasi 24 jam lewat PHPMailer/SMTP. Verifikasi bersifat informatif: akun yang belum terverifikasi tetap bisa login, dan banner pengingat di halaman akun menyediakan tombol kirim ulang (dibatasi sekali per 5 menit). Email dokter/admin yang dibuat lewat datamaster juga dikirimi tautan verifikasi; mengubah email akan mereset status verifikasi. Halaman `auth/forgot-password.php` mengirim tautan reset 60 menit, dan password baru hanya dibuat di `auth/reset-password.php` — password tidak pernah dikirim lewat email. Token disimpan sebagai hash SHA-256 di `user_tokens`, sekali pakai, dan permintaan baru membatalkan token lama.
 
-**Admin.** Mengelola datamaster (pasien, tenaga layanan, poli, admin), membuat dan mempublikasikan jadwal, memantau reservasi, melakukan check-in, mencatat respons konfirmasi H-1, mengelola obat dan resep, serta mengirim pengumuman.
+**Admin.** Mengelola datamaster (pasien, tenaga layanan, poli, admin), membuat dan mempublikasikan jadwal (termasuk beberapa hari berturut-turut sekaligus), memantau reservasi, melakukan check-in, mencatat respons konfirmasi H-1, mengelola obat dan resep, mengirim pengumuman, serta melihat dan mencetak log audit dengan label yang mudah dibaca.
 
 **Pasien.** Melihat jadwal, membuat reservasi, mengubah jadwal (maksimal sekali), membatalkan reservasi, mengonfirmasi kehadiran, dan melihat notifikasi.
 

@@ -14,4 +14,10 @@ $hasil = match (api_action($in, ['create', 'update', 'soft_delete'])) {
     'soft_delete' => JadwalService::softDelete($in),
 };
 
-api_success($hasil, 'Jadwal berhasil disimpan.');
+$pesan = 'Jadwal berhasil disimpan.';
+if (isset($hasil['message']) && is_string($hasil['message']) && $hasil['message'] !== '') {
+    $pesan = $hasil['message'];
+    unset($hasil['message']);
+}
+
+api_success($hasil, $pesan);
