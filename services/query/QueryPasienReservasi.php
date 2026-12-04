@@ -53,6 +53,7 @@ final class QueryPasienReservasi {
 
         $stmt = db()->prepare("
             SELECT r.id, r.no_reservasi, r.status, r.reschedule_count, r.keluhan,
+                   j.id AS jadwal_id, j.poli_id,
                    j.tanggal::text AS tanggal,
                    j.jam_mulai::text AS jam_mulai, j.jam_selesai::text AS jam_selesai,
                    po.nama AS poli, COALESCE(d.nama, 'Dokter akan ditentukan') AS dokter

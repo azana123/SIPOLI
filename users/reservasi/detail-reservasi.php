@@ -30,6 +30,7 @@ $jamText        = $detail['jam'] ?? '-';
 $keluhanText    = $detail['keluhan'] ?? '-';
 $statusText     = $detail['status_label'] ?? '-';
 $bisaKonfirmasi = $detail !== null && in_array($detail['status'], ['menunggu', 'dikonfirmasi'], true);
+$bisaReschedule = $bisaKonfirmasi && (int) ($detail['reschedule_count'] ?? 0) < 1;
 
 $apakahLogin = isset($_SESSION['user_id'], $_SESSION['role']);
 $namaPasien  = null;
@@ -162,9 +163,12 @@ if ($apakahLogin) {
                                 Tidak bisa hadir
                             </button>
                             <!-- Button: Ubah Jadwal -->
-                            <button type="button" <?= $bisaKonfirmasi ? '' : 'disabled' ?> onclick="window.location.href='../jadwal-pemeriksaan.php?reservasi_id=<?= $reservasiId ?>'" class="w-full py-2.5 bg-white border border-primary text-primary cursor-pointer disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed hover:bg-primary disabled:hover:bg-white hover:text-white text-sm font-semibold rounded-full transition-colors duration-300">
+                            <button type="button" <?= $bisaReschedule ? '' : 'disabled' ?> onclick="window.location.href='../jadwal-pemeriksaan.php?reservasi_id=<?= $reservasiId ?>'" class="w-full py-2.5 bg-white border border-primary text-primary cursor-pointer disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed hover:bg-primary disabled:hover:bg-white hover:text-white text-sm font-semibold rounded-full transition-colors duration-300">
                                 Ubah Jadwal
                             </button>
+                            <?php if ($detail !== null && (int) ($detail['reschedule_count'] ?? 0) >= 1): ?>
+                                <p class="text-xs text-gray-500 text-center">Reschedule hanya dapat dilakukan 1 kali.</p>
+                            <?php endif; ?>
                         </div>
                     </div>
 

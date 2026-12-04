@@ -14,11 +14,57 @@ check_role('pasien');
 
 $reservasiId = isset($_GET['reservasi_id']) && ctype_digit((string) $_GET['reservasi_id']) ? (int) $_GET['reservasi_id'] : 0;
 
+$reservasiReschedule = null;
+$pesanReschedule     = '';
+$jadwalSaatIniId     = 0;
+$reservasiIdDiminta  = $reservasiId > 0;
+
+if ($reservasiId > 0) {
+    try {
+        $reservasiReschedule = QueryPasienReservasi::detail($reservasiId, (int) ($_SESSION['profil_id'] ?? 0));
+        $statusReservasi     = (string) ($reservasiReschedule['status'] ?? '');
+
+        if (!in_array($statusReservasi, ['menunggu', 'dikonfirmasi'], true)) {
+            $pesanReschedule = 'Reservasi ini tidak dapat dijadwalkan ulang karena statusnya sudah '
+                . ($reservasiReschedule['status_label'] ?? $statusReservasi) . '.';
+            $reservasiReschedule = null;
+        } elseif ((int) ($reservasiReschedule['reschedule_count'] ?? 0) >= 1) {
+            $pesanReschedule = 'Reservasi ini sudah pernah dijadwalkan ulang. Reschedule hanya dapat dilakukan 1 kali.';
+            $reservasiReschedule = null;
+        }
+    } catch (ApiException $e) {
+        $pesanReschedule     = $e->getMessage();
+        $reservasiReschedule = null;
+    } catch (PDOException $e) {
+        $pesanReschedule     = 'Data reservasi gagal dimuat. Silakan coba lagi.';
+        $reservasiReschedule = null;
+    }
+}
+
+$modeReschedule = $reservasiReschedule !== null;
+
+if ($modeReschedule) {
+    $reservasiId     = (int) $reservasiReschedule['id'];
+    $jadwalSaatIniId = (int) $reservasiReschedule['jadwal_id'];
+} else {
+    $reservasiId = 0;
+}
+
+$queryReservasi = $reservasiId > 0 ? '&reservasi_id=' . $reservasiId : '';
+$blokirJadwal   = $reservasiIdDiminta && !$modeReschedule;
+
 $hariIni = $pdo->query('SELECT fn_today()::text')->fetchColumn() ?: date('Y-m-d');
 $tanggalDipilih = isset($_GET['tanggal']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $_GET['tanggal'])
     ? (string) $_GET['tanggal']
     : $hariIni;
 $poliId = isset($_GET['poli_id']) && ctype_digit((string) $_GET['poli_id']) ? (int) $_GET['poli_id'] : 0;
+
+// Saat ubah jadwal, kunci pilihan ke poli reservasi agar tidak salah poli.
+if ($modeReschedule) {
+    $poliId = (int) $reservasiReschedule['poli_id'];
+}
+
+$queryPoli = $poliId > 0 ? '&poli_id=' . $poliId : '';
 
 // Tentukan tanggal mulai untuk jendela 7 hari (default: H+1)
 $defaultStart = date('Y-m-d', strtotime($hariIni . ' +1 day'));
@@ -92,6 +138,22 @@ if ($apakahLogin) {
         <main class="flex-1 px-5 md:px-20 py-6 overflow-y-auto">
             <section class="content w-full" id="jadwal-app">
 
+                <?php if ($pesanReschedule !== ''): ?>
+                    <div class="mb-4 flex items-start gap-2 rounded-base border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                        <i class="fas fa-exclamation-circle mt-0.5"></i>
+                        <span><?= e($pesanReschedule) ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($modeReschedule): ?>
+                    <div class="mb-4 flex items-start gap-2 rounded-base border border-primary-200 bg-brand-softer px-4 py-3 text-sm text-fg-brand-strong">
+                        <i class="fas fa-calendar-alt mt-0.5"></i>
+                        <span>
+                            Mengubah jadwal reservasi <strong><?= e($reservasiReschedule['no_reservasi']) ?></strong>.
+                            Hanya menampilkan jadwal <strong><?= e($reservasiReschedule['poli']) ?></strong> yang masih tersedia.
+                        </span>
+                    </div>
+                <?php elseif (!$blokirJadwal): ?>
                 <div class="category">
                     <ul class="flex justify-between md:justify-start md:gap-3">
                         <li>
@@ -128,6 +190,16 @@ if ($apakahLogin) {
                         </li>
                     </ul>
                 </div>
+                <?php endif; ?>
+
+                <?php if ($blokirJadwal): ?>
+                    <div class="bg-white border border-default-medium rounded-base p-6 text-center">
+                        <p class="text-sm text-gray-600 mb-4">Silakan kembali ke daftar reservasi untuk memilih tindakan lain.</p>
+                        <a href="./reservasi/reservasi.php" class="inline-flex items-center justify-center rounded-full bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700">
+                            Kembali ke daftar reservasi
+                        </a>
+                    </div>
+                <?php else: ?>
 
                 <h4 class="month my-3 text-xl font-bold"><?= e($labelBulan) ?></h4>
 
@@ -139,7 +211,7 @@ if ($apakahLogin) {
                             <i class="fas fa-chevron-left"></i>
                         </div>
                     <?php else: ?>
-                        <a href="?tanggal=<?= $prevStart ?><?= $poliId > 0 ? '&poli_id=' . $poliId : '' ?>&start=<?= $prevStart ?>" class="p-2 bg-white text-gray-600 rounded shadow-sm hover:bg-primary-100 hover:text-primary-700 transition flex-shrink-0 flex items-center justify-center">
+                        <a href="?tanggal=<?= $prevStart ?><?= $queryPoli ?><?= $queryReservasi ?>&start=<?= $prevStart ?>" class="p-2 bg-white text-gray-600 rounded shadow-sm hover:bg-primary-100 hover:text-primary-700 transition flex-shrink-0 flex items-center justify-center">
                             <i class="fas fa-chevron-left"></i>
                         </a>
                     <?php endif; ?>
@@ -147,7 +219,7 @@ if ($apakahLogin) {
                     <!-- Grid Tanggal -->
                     <div class="date-filter grid grid-cols-7 gap-2 flex-1">
                         <?php foreach ($daftarTanggal as $t): ?>
-                            <a href="?tanggal=<?= e($t['tanggal']) ?><?= $poliId > 0 ? '&poli_id=' . $poliId : '' ?>&start=<?= $startDate ?>" class="<?= $t['tanggal'] === $tanggalDipilih ? 'bg-primary-500 text-white shadow-md' : 'bg-white text-gray-700 hover:bg-gray-50' ?> rounded flex flex-col items-center justify-center py-2 text-sm transition-colors border border-gray-100">
+                            <a href="?tanggal=<?= e($t['tanggal']) ?><?= $queryPoli ?><?= $queryReservasi ?>&start=<?= $startDate ?>" class="<?= $t['tanggal'] === $tanggalDipilih ? 'bg-primary-500 text-white shadow-md' : 'bg-white text-gray-700 hover:bg-gray-50' ?> rounded flex flex-col items-center justify-center py-2 text-sm transition-colors border border-gray-100">
                                 <span class="day text-xs font-medium"><?= e($t['hari']) ?></span>
                                 <span class="date font-bold text-lg leading-none mt-1"><?= (int) $t['angka'] ?></span>
                             </a>
@@ -155,7 +227,7 @@ if ($apakahLogin) {
                     </div>
 
                     <!-- Tombol Next (otomatis pilih tanggal di $nextStart) -->
-                    <a href="?tanggal=<?= $nextStart ?><?= $poliId > 0 ? '&poli_id=' . $poliId : '' ?>&start=<?= $nextStart ?>" class="p-2 bg-white text-gray-600 rounded shadow-sm hover:bg-primary-100 hover:text-primary-700 transition flex-shrink-0 flex items-center justify-center">
+                    <a href="?tanggal=<?= $nextStart ?><?= $queryPoli ?><?= $queryReservasi ?>&start=<?= $nextStart ?>" class="p-2 bg-white text-gray-600 rounded shadow-sm hover:bg-primary-100 hover:text-primary-700 transition flex-shrink-0 flex items-center justify-center">
                         <i class="fas fa-chevron-right"></i>
                     </a>
                 </div>
@@ -185,11 +257,15 @@ if ($apakahLogin) {
                                         </div>
                                     <?php endif; ?>
                                 </div>
-                                <?php if ($j['penuh']): ?>
+                                <?php if ($modeReschedule && (int) $j['id'] === $jadwalSaatIniId): ?>
+                                    <span class="action-link text-gray-500 bg-neutral-secondary-medium box-border border border-default-medium shadow-xs font-medium text-center rounded-full text-sm px-4 py-2.5 cursor-default">
+                                        Jadwal saat ini
+                                    </span>
+                                <?php elseif ($j['penuh']): ?>
                                     <span class="action-link text-gray-300 bg-neutral-secondary-medium box-border border border-default-medium shadow-xs font-medium text-center rounded-full text-sm px-4 py-2.5">
                                         Kuota Penuh
                                     </span>
-                                <?php elseif ($reservasiId > 0): ?>
+                                <?php elseif ($modeReschedule): ?>
                                     <button type="button"
                                         data-api-click
                                         data-api-endpoint="/api/pasien/reservasi.php"
@@ -208,6 +284,7 @@ if ($apakahLogin) {
                     <?php endif; ?>
                 </div>
 
+                <?php endif; ?>
             </section>
         </main>
     </div>
