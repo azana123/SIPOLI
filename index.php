@@ -48,10 +48,10 @@ if ($apakahLogin) {
 </head>
 
 <body>
-    <div class="w-full min-h-screen bg-primary-500 relative">
+    <div class="w-full min-h-screen bg-primary-500 md:bg-transparent relative">
 
         <!-- Header / Navbar Overlay -->
-        <header class="flex justify-between items-center w-full py-4 px-6 md:px-20 text-page relative z-50">
+        <header class="flex justify-between items-center w-full py-4 px-6 md:px-20 text-page relative md:absolute md:top-0 md:inset-x-0 z-50">
             <a href="./index.php" class="brand text-xl font-bold tracking-wider">
                 SIPOLI
             </a>
@@ -98,8 +98,6 @@ if ($apakahLogin) {
                 <?php endif; ?>
             </div>
         </header>
-
-        <?php require_once __DIR__ . '/components/email-verification-banner.php'; ?>
 
         <!-- Desktop Hero Section (Absolute Background) -->
         <section class="hidden md:block w-full h-[80vh]">
@@ -184,6 +182,8 @@ if ($apakahLogin) {
 
             <!-- Full-Width Content Sheet -->
             <section class="content w-full bg-page rounded-t-2xl py-6 px-6 md:px-20 min-h-screen relative z-10 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.1)]">
+
+                <?php require_once __DIR__ . '/components/email-verification-banner.php'; ?>
 
                 <!-- Section Mobile Only -->
                 <div class="md:hidden top-content flex justify-between items-center mt-2">
@@ -386,28 +386,84 @@ if ($apakahLogin) {
                             <p class="text-sm text-gray-500">Belum ada dokter yang ditampilkan.</p>
                         <?php else: ?>
                             <?php foreach ($dokterPublik as $d): ?>
-                                <a href="./users/reservasi/jadwal-reservasi.php" class="group bg-white p-4 border border-primary rounded-2xl shadow-md/50 shadow-primary-400 flex items-center justify-between gap-3.5 transition-all hover:bg-primary-50/40">
-                                    <div class="flex items-center gap-4 min-w-0">
-                                        <div class="w-20 h-20 md:w-22 md:h-22 shrink-0 rounded-2xl overflow-hidden bg-primary-100">
-                                            <img src="./assets/img/doc-pic.png" alt="<?= e($d['nama']) ?>" class="w-full h-full object-cover object-top">
-                                        </div>
-                                        <div class="desc flex flex-col min-w-0">
-                                            <h6 class="font-bold text-gray-900 text-base md:text-lg leading-snug truncate">
-                                                <?= e($d['nama']) ?>
-                                            </h6>
-                                            <p class="role text-sm text-gray-500 mt-0.5 truncate">
-                                                <?= e($d['poli']) ?>
-                                            </p>
-                                            <div class="flex items-center gap-2 text-xs md:text-sm text-gray-600 mt-2">
-                                                <i class="fas fa-history text-primary-600 w-4 text-center shrink-0"></i>
-                                                <span class="truncate"><?= e($d['jam']) ?></span>
+                                <?php if (!$d['butuh_reservasi']): ?>
+                                    <?php // Poli tanpa reservasi (walk-in): tampilkan status buka/tutup, bukan alur booking. ?>
+                                    <div class="bg-white p-4 border border-primary rounded-2xl shadow-md/50 shadow-primary-400 flex items-center justify-between gap-3.5">
+                                        <div class="flex items-center gap-4 min-w-0">
+                                            <div class="w-20 h-20 md:w-22 md:h-22 shrink-0 rounded-2xl overflow-hidden bg-primary-100">
+                                                <img src="./assets/img/doc-pic.png" alt="<?= e($d['nama']) ?>" class="w-full h-full object-cover object-top">
+                                            </div>
+                                            <div class="desc flex flex-col min-w-0">
+                                                <h6 class="font-bold text-gray-900 text-base md:text-lg leading-snug truncate">
+                                                    <?= e($d['nama']) ?>
+                                                </h6>
+                                                <p class="role text-sm text-gray-500 mt-0.5 truncate">
+                                                    <?= e($d['poli']) ?>
+                                                </p>
+                                                <div class="flex items-center gap-2 mt-2 text-xs md:text-sm text-gray-600">
+                                                    <span class="<?= $d['buka_sekarang'] ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700' ?> text-xs font-semibold px-2.5 py-1 rounded">
+                                                        <?= $d['buka_sekarang'] ? 'Buka' : 'Tutup' ?>
+                                                    </span>
+                                                    <?php if ($d['jam_hari_ini'] !== ''): ?>
+                                                        <span class="truncate"><?= e($d['jam_hari_ini']) ?></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <?php if (!empty($d['dokter_hari_ini'])): ?>
+                                                    <p class="text-xs text-gray-500 mt-1 truncate">
+                                                        <i class="fas fa-user-md text-primary-600 w-4 text-center shrink-0"></i>
+                                                        <?= e($d['dokter_hari_ini']) ?>
+                                                    </p>
+                                                <?php endif; ?>
+                                                <p class="text-xs text-gray-400 mt-0.5">Tanpa reservasi, datang langsung.</p>
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="icon shrink-0 text-primary-600 text-lg group-hover:translate-x-1 transition-transform">
-                                        <i class="fas fa-chevron-right"></i>
-                                    </div>
-                                </a>
+                                <?php else: ?>
+                                    <?php
+                                    $bukaReservasi = (bool) $d['ada_jadwal_reservasi'];
+                                    $kelasKartu = 'bg-white p-4 border border-primary rounded-2xl shadow-md/50 shadow-primary-400 flex items-center justify-between gap-3.5';
+                                    if ($bukaReservasi) {
+                                        $kelasKartu .= ' group transition-all hover:bg-primary-50/40';
+                                    }
+                                    ?>
+                                    <?php if ($bukaReservasi): ?>
+                                        <a href="./users/reservasi/jadwal-reservasi.php?dokter_id=<?= (int) $d['id'] ?>" class="<?= $kelasKartu ?>">
+                                    <?php else: ?>
+                                        <div class="<?= $kelasKartu ?>">
+                                    <?php endif; ?>
+                                        <div class="flex items-center gap-4 min-w-0">
+                                            <div class="w-20 h-20 md:w-22 md:h-22 shrink-0 rounded-2xl overflow-hidden bg-primary-100">
+                                                <img src="./assets/img/doc-pic.png" alt="<?= e($d['nama']) ?>" class="w-full h-full object-cover object-top">
+                                            </div>
+                                            <div class="desc flex flex-col min-w-0">
+                                                <h6 class="font-bold text-gray-900 text-base md:text-lg leading-snug truncate">
+                                                    <?= e($d['nama']) ?>
+                                                </h6>
+                                                <p class="role text-sm text-gray-500 mt-0.5 truncate">
+                                                    <?= e($d['poli']) ?>
+                                                </p>
+                                                <div class="flex items-center gap-2 mt-2 text-xs md:text-sm text-gray-600">
+                                                    <?php if ($bukaReservasi): ?>
+                                                        <span class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-2.5 py-1 rounded">Buka</span>
+                                                        <span class="truncate"><?= e($d['jadwal_terdekat_label']) ?></span>
+                                                    <?php else: ?>
+                                                        <span class="bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1 rounded">Tutup</span>
+                                                        <span class="truncate"><?= $d['ada_jadwal'] ? 'Semua kuota penuh' : 'Belum ada jadwal tersedia' ?></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <?php if ($bukaReservasi): ?>
+                                            <div class="icon shrink-0 text-primary-600 text-lg group-hover:translate-x-1 transition-transform">
+                                                <i class="fas fa-chevron-right"></i>
+                                            </div>
+                                        <?php endif; ?>
+                                    <?php if ($bukaReservasi): ?>
+                                        </a>
+                                    <?php else: ?>
+                                        </div>
+                                    <?php endif; ?>
+                                <?php endif; ?>
                             <?php endforeach; ?>
                         <?php endif; ?>
                     </div>

@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 final class QueryPasienJadwal {
     // Baris jadwal mentah dari view, opsional filter tanggal, poli, dan batas
-    public static function mentah(?string $tanggal = null, int $poliId = 0, int $limit = 0): array {
+    public static function mentah(?string $tanggal = null, int $poliId = 0, int $limit = 0, int $dokterId = 0): array {
         $sql = "
-            SELECT id, poli, dokter, tanggal::text AS tanggal,
+            SELECT id, poli_id, dokter_id, poli, dokter, tanggal::text AS tanggal,
                    jam_mulai::text AS jam_mulai, jam_selesai::text AS jam_selesai,
                    sisa_kuota
             FROM v_jadwal_tersedia
@@ -20,6 +20,10 @@ final class QueryPasienJadwal {
             $sql .= ' AND poli_id = :poli';
             $params[':poli'] = $poliId;
         }
+        if ($dokterId > 0) {
+            $sql .= ' AND dokter_id = :dokter';
+            $params[':dokter'] = $dokterId;
+        }
         $sql .= ' ORDER BY tanggal ASC, jam_mulai ASC';
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit;
@@ -30,9 +34,9 @@ final class QueryPasienJadwal {
         return $stmt->fetchAll();
     }
 
-    /** Daftar jadwal yang bisa dipesan, opsional filter tanggal dan poli. */
-    public static function daftar(?string $tanggal = null, int $poliId = 0): array {
-        $baris = self::mentah($tanggal, $poliId);
+    /** Daftar jadwal yang bisa dipesan, opsional filter tanggal, poli, dan dokter. */
+    public static function daftar(?string $tanggal = null, int $poliId = 0, int $dokterId = 0): array {
+        $baris = self::mentah($tanggal, $poliId, 0, $dokterId);
 
         foreach ($baris as &$row) {
             $row['penuh'] = (int) $row['sisa_kuota'] <= 0;
@@ -42,19 +46,26 @@ final class QueryPasienJadwal {
         return $baris;
     }
 
-    // Peta tanggal dalam satu bulan: tersedia / penuh
-    public static function kalender(int $bulan, int $tahun): array
+    // Peta tanggal dalam satu bulan: tersedia / penuh (opsional per dokter)
+    public static function kalender(int $bulan, int $tahun, int $dokterId = 0): array
     {
         $awal = sprintf('%04d-%02d-01', $tahun, $bulan);
         $akhir = date('Y-m-t', strtotime($awal));
-        $stmt = db()->prepare("
+        $sql = "
             SELECT tanggal::text AS tanggal, SUM(sisa_kuota)::int AS sisa
             FROM v_jadwal_tersedia
             WHERE tanggal BETWEEN :awal AND :akhir
-            GROUP BY tanggal
+        ";
+        $params = [':awal' => $awal, ':akhir' => $akhir];
+        if ($dokterId > 0) {
+            $sql .= ' AND dokter_id = :dokter';
+            $params[':dokter'] = $dokterId;
+        }
+        $sql .= ' GROUP BY tanggal
             ORDER BY tanggal ASC
-        ");
-        $stmt->execute([':awal' => $awal, ':akhir' => $akhir]);
+        ';
+        $stmt = db()->prepare($sql);
+        $stmt->execute($params);
         $peta = [];
         foreach ($stmt->fetchAll() as $row) {
             $peta[(int) date('j', strtotime($row['tanggal']))] = (int) $row['sisa'] <= 0 ? 'penuh' : 'tersedia';

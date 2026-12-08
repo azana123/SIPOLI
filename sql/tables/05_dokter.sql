@@ -15,6 +15,7 @@ CREATE TABLE dokter (
     no_hp      VARCHAR(20),
     profesi    VARCHAR(20)  NOT NULL
                CHECK (profesi IN ('dokter umum', 'dokter gigi', 'psikolog')),
+    deskripsi  VARCHAR(255),
     is_active  BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );

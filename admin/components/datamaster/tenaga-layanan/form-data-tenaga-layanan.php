@@ -8,6 +8,7 @@ $edPoliId   = (int) ($editDokter['poli_id'] ?? 0);
 $edProfesi  = $editDokter['profesi'] ?? 'dokter umum';
 $edStr      = $editDokter['no_str'] ?? '';
 $edHp       = $editDokter['no_hp'] ?? '';
+$edDeskripsi = $editDokter['deskripsi'] ?? '';
 ?>
 <!-- Modal Tambah / Edit Tenaga Layanan -->
 <div id="modal-form-tenaga-layanan" data-modal-backdrop="static" tabindex="-1" aria-hidden="<?= $isEditDokterOpen ? 'false' : 'true' ?>" class="<?= $isEditDokterOpen ? 'flex bg-gray-900/50' : 'hidden' ?> overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
@@ -104,8 +105,8 @@ $edHp       = $editDokter['no_hp'] ?? '';
                         <input type="password" id="dok_konfirmasi_password" name="password" minlength="8" placeholder="<?= $isEditDokterOpen ? 'Kosongkan jika tetap' : 'Minimal 8 karakter' ?>" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5" <?= $isEditDokterOpen ? '' : 'required' ?>>
                     </div>
                     <div class="col-span-2">
-                        <label for="message" class="block mb-2.5 text-sm font-medium text-heading">Deksripsi</label>
-                        <textarea id="message" rows="4" class="border border-default-medium text-heading text-sm rounded-base focus:ring-brand focus:border-brand block w-full p-3.5 shadow-xs placeholder:text-body" placeholder="Profile tenaga layanan"></textarea>
+                        <label for="dok_deskripsi" class="block mb-2 text-sm font-medium text-gray-600">Deskripsi</label>
+                        <textarea id="dok_deskripsi" name="deskripsi" rows="4" maxlength="255" placeholder="Profil singkat tenaga layanan" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5"><?= e($edDeskripsi) ?></textarea>
                     </div>
                 </div>
             </form>

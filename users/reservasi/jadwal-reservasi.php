@@ -42,8 +42,7 @@ $selectedDateStr = isset($_GET['tanggal']) && preg_match('/^\d{4}-\d{2}-\d{2}$/'
     ? (string) $_GET['tanggal']
     : '';
 
-$kalender = QueryPasienJadwal::kalender($month, $year);
-$jadwalBulan = QueryPasienJadwal::daftar(sprintf('%04d-%02d-01', $year, $month));
+$kalender = QueryPasienJadwal::kalender($month, $year, $doctorId);
 
 // Tentukan tanggal yang dipilih: dari URL (format lengkap YYYY-MM-DD) atau tanggal pertama yang tersedia.
 if ($selectedDateStr === '') {
@@ -56,17 +55,25 @@ $fullQuotaDate = [];
 foreach ($kalender as $hari => $status) {
     if ($status === 'penuh') $fullQuotaDate[] = (int) $hari;
 }
-$jadwalTerpilih = null;
-foreach ($jadwalBulan as $j) {
-    if ($j['tanggal'] === $selectedDateStr) {
-        $jadwalTerpilih = $j;
-        break;
-    }
-}
+
+// Jadwal pada tanggal terpilih (difilter per dokter bila datang dari kartu beranda).
+$jadwalTanggal = $selectedDateStr !== ''
+    ? QueryPasienJadwal::daftar($selectedDateStr, 0, $doctorId)
+    : [];
+$jadwalTerpilih = $jadwalTanggal[0] ?? null;
 $kuotaTersedia = $jadwalTerpilih ? (int) $jadwalTerpilih['sisa_kuota'] : 0;
-$dokterNama = $jadwalTerpilih && $jadwalTerpilih['dokter']
-    ? $jadwalTerpilih['dokter']
-    : 'Dokter akan ditentukan';
+
+$dokterProfil = $doctorId > 0 ? QueryPasienDokter::profil($doctorId) : null;
+
+$dokterNama = trim((string) ($dokterProfil['nama'] ?? $jadwalTerpilih['dokter'] ?? ''));
+if ($dokterNama === '') {
+    $dokterNama = 'Dokter akan ditentukan';
+}
+$dokterPoli = trim((string) ($dokterProfil['poli'] ?? $jadwalTerpilih['poli'] ?? 'Poli'));
+if ($dokterPoli === '') {
+    $dokterPoli = 'Poli';
+}
+$dokterDeskripsi = trim((string) ($dokterProfil['deskripsi'] ?? ''));
 
 $apakahLogin = isset($_SESSION['user_id'], $_SESSION['role']);
 $namaPasien  = null;
@@ -118,12 +125,18 @@ if ($apakahLogin) {
                             </div>
                             <h1 class="text-2xl md:text-3xl font-bold text-gray-900 leading-tight"><?= e($dokterNama) ?></h1>
                             <p class="mt-3 text-sm text-gray-500 leading-relaxed pr-2">
-                                Dokter praktik di <?= e($jadwalTerpilih['poli'] ?? 'Poli') ?>. Jadwal praktik lihat kalender di bawah.
+                                Dokter praktik di <?= e($dokterPoli) ?>. Jadwal praktik lihat kalender di bawah.
                             </p>
+                            <?php if ($dokterDeskripsi !== ''): ?>
+                                <p class="mt-2 text-sm text-gray-600 leading-relaxed pr-2 whitespace-pre-line"><?= e($dokterDeskripsi) ?></p>
+                            <?php endif; ?>
+                            <?php if ($doctorId > 0 && $jadwalTerpilih === null): ?>
+                                <p class="mt-3 text-sm font-medium text-amber-600">Belum ada jadwal tersedia untuk dokter ini.</p>
+                            <?php endif; ?>
                         </div>
 
                         <div class="w-2/5 aspect-[3/4] bg-primary-100 rounded-xl overflow-hidden relative shrink-0">
-                            <img src="./../../assets/img/doc-pic-reserv.png" alt="drg. Nadia Putri" class="absolute inset-0 w-full h-full object-cover">
+                            <img src="./../../assets/img/doc-pic-reserv.png" alt="<?= e($dokterNama) ?>" class="absolute inset-0 w-full h-full object-cover">
                         </div>
                     </section>
                 </div>
@@ -133,8 +146,7 @@ if ($apakahLogin) {
                     <div class="flex justify-between items-center mb-6">
                         <h2 class="font-bold text-sm md:text-base text-gray-900">Pilih Tanggal</h2>
                         <div class="flex items-center gap-2">
-                            <?php $navDateParam = $selectedDateStr ? '&tanggal=' . urlencode($selectedDateStr) : ''; ?>
-                            <a href="?m=<?= $prevMonth ?>&y=<?= $prevYear ?>&dokter_id=<?= urlencode($doctorId) ?>&jadwal_id=<?= urlencode($scheduleId) ?><?= $navDateParam ?>"
+                            <a href="?m=<?= $prevMonth ?>&y=<?= $prevYear ?>&dokter_id=<?= urlencode($doctorId) ?>&jadwal_id=<?= urlencode($scheduleId) ?>"
                                 aria-label="Bulan Sebelumnya"
                                 class="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 text-gray-600 hover:bg-primary-50 hover:text-primary-600 flex items-center justify-center transition-colors">
                                 <i class="fas fa-chevron-left text-xs"></i>
@@ -142,7 +154,7 @@ if ($apakahLogin) {
                             <span class="bg-primary-50 text-primary-700 px-4 py-1.5 rounded text-xs font-semibold min-w-[115px] text-center">
                                 <?= $monthName ?> <?= $year ?>
                             </span>
-                            <a href="?m=<?= $nextMonth ?>&y=<?= $nextYear ?>&dokter_id=<?= urlencode($doctorId) ?>&jadwal_id=<?= urlencode($scheduleId) ?><?= $navDateParam ?>"
+                            <a href="?m=<?= $nextMonth ?>&y=<?= $nextYear ?>&dokter_id=<?= urlencode($doctorId) ?>&jadwal_id=<?= urlencode($scheduleId) ?>"
                                 aria-label="Bulan Berikutnya"
                                 class="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 text-gray-600 hover:bg-primary-50 hover:text-primary-600 flex items-center justify-center transition-colors">
                                 <i class="fas fa-chevron-right text-xs"></i>
@@ -234,11 +246,11 @@ if ($apakahLogin) {
 
                         <form id="reservation-form" action="./form-reservasi.php" method="GET">
                             <input type="hidden" name="dokter_id" value="<?= htmlspecialchars($doctorId) ?>">
-                            <input type="hidden" name="jadwal_id" value="<?= htmlspecialchars($scheduleId) ?>">
+                            <input type="hidden" name="jadwal_id" id="input-jadwal" value="<?= (int) ($jadwalTerpilih['id'] ?? ($doctorId > 0 ? 0 : $scheduleId)) ?>">
                             <input type="hidden" name="tanggal" id="input-tanggal" value="<?= htmlspecialchars($selectedDateStr) ?>" required>
 
                             <button type="submit" id="submit-reservasi-btn"
-                                <?= $selectedDateStr ? '' : 'disabled' ?>
+                                <?= ($jadwalTerpilih !== null && $kuotaTersedia > 0) ? '' : 'disabled' ?>
                                 class="w-full py-2.5 block bg-primary hover:bg-primary-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-center font-semibold rounded-full shadow-lg transition-colors cursor-pointer">
                                 Reservasi
                             </button>
@@ -253,6 +265,7 @@ if ($apakahLogin) {
         document.addEventListener('DOMContentLoaded', () => {
             const dateButtons = document.querySelectorAll('.date-btn');
             const inputTanggal = document.getElementById('input-tanggal');
+            const inputJadwal = document.getElementById('input-jadwal');
             const submitBtn = document.getElementById('submit-reservasi-btn');
             const reservationForm = document.getElementById('reservation-form');
 
@@ -276,6 +289,10 @@ if ($apakahLogin) {
 
                     const chosenDate = btn.dataset.date;
                     inputTanggal.value = chosenDate;
+                    // Biarkan form mencari jadwal yang cocok lewat dokter_id + tanggal.
+                    if (inputJadwal) {
+                        inputJadwal.value = '';
+                    }
                     submitBtn.disabled = false;
 
                     const currentUrl = new URL(window.location.href);

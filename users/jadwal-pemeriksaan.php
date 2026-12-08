@@ -158,7 +158,7 @@ if ($apakahLogin) {
                     <ul class="flex justify-between md:justify-start md:gap-3">
                         <li>
                             <input type="radio" id="semua" name="hosting" value="" onchange="location.href='?tanggal=<?= $tanggalDipilih ?>&start=<?= $startDate ?>'" <?= $poliId === 0 ? 'checked' : '' ?> class="hidden peer" required />
-                            <label for="semua" class="inline-flex items-center bg-primary-500 justify-between text-sm py-3 px-4 rounded-full text-white bg-neutral-primary-soft border-default cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-brand-softer hover:bg-neutral-secondary-medium peer-checked:text-fg-brand-strong">
+                            <label for="semua" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-brand-softer hover:bg-neutral-secondary-medium peer-checked:text-fg-brand-strong">
                                 <div class="block">
                                     <div class="w-full font-semibold">Semua</div>
                                 </div>
