@@ -386,7 +386,7 @@ if ($apakahLogin) {
                             <p class="text-sm text-gray-500">Belum ada dokter yang ditampilkan.</p>
                         <?php else: ?>
                             <?php foreach ($dokterPublik as $d): ?>
-                                <a href="./users/jadwal-pemeriksaan.php" class="group bg-white p-4 border border-primary rounded-2xl shadow-md/50 shadow-primary-400 flex items-center justify-between gap-3.5 transition-all hover:bg-primary-50/40">
+                                <a href="./users/reservasi/jadwal-reservasi.php" class="group bg-white p-4 border border-primary rounded-2xl shadow-md/50 shadow-primary-400 flex items-center justify-between gap-3.5 transition-all hover:bg-primary-50/40">
                                     <div class="flex items-center gap-4 min-w-0">
                                         <div class="w-20 h-20 md:w-22 md:h-22 shrink-0 rounded-2xl overflow-hidden bg-primary-100">
                                             <img src="./assets/img/doc-pic.png" alt="<?= e($d['nama']) ?>" class="w-full h-full object-cover object-top">
