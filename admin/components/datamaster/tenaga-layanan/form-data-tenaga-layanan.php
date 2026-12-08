@@ -13,7 +13,7 @@ $edHp       = $editDokter['no_hp'] ?? '';
 <div id="modal-form-tenaga-layanan" data-modal-backdrop="static" tabindex="-1" aria-hidden="<?= $isEditDokterOpen ? 'false' : 'true' ?>" class="<?= $isEditDokterOpen ? 'flex bg-gray-900/50' : 'hidden' ?> overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
     <div class="relative p-4 w-full max-w-xl max-h-full">
         <div class="relative bg-white rounded shadow-lg border border-gray-100">
-            
+
             <div class="flex items-center justify-between p-5 border-b border-gray-100">
                 <h3 class="text-xl font-bold text-primary-700">
                     <?= $isEditDokterOpen ? 'Edit Data Tenaga Layanan' : 'Tambah Data Tenaga Layanan' ?>
@@ -21,14 +21,14 @@ $edHp       = $editDokter['no_hp'] ?? '';
                 <?php if ($isEditDokterOpen): ?>
                     <a href="datamaster.php?tab=tenaga-layanan" class="text-gray-400 bg-transparent hover:bg-gray-100 hover:text-gray-900 rounded text-sm w-8 h-8 inline-flex justify-center items-center transition-colors">
                         <svg class="w-3.5 h-3.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
                         </svg>
                         <span class="sr-only">Tutup modal</span>
                     </a>
                 <?php else: ?>
                     <button type="button" class="text-gray-400 bg-transparent hover:bg-gray-100 hover:text-gray-900 rounded text-sm w-8 h-8 inline-flex justify-center items-center transition-colors" data-modal-hide="modal-form-tenaga-layanan">
                         <svg class="w-3.5 h-3.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
                         </svg>
                         <span class="sr-only">Tutup modal</span>
                     </button>
@@ -96,6 +96,16 @@ $edHp       = $editDokter['no_hp'] ?? '';
                             <?= $isEditDokterOpen ? 'Password Baru (Opsional)' : 'Password Login *' ?>
                         </label>
                         <input type="password" id="dok_password" name="password" minlength="8" placeholder="<?= $isEditDokterOpen ? 'Kosongkan jika tetap' : 'Minimal 8 karakter' ?>" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5" <?= $isEditDokterOpen ? '' : 'required' ?>>
+                    </div>
+                    <div>
+                        <label for="dok_konfirmasi_password" class="block mb-2 text-sm font-medium text-gray-600">
+                            <?= $isEditDokterOpen ? 'Konfirmasi Password Login (Opsional)' : 'Konfirmasi Password Login *' ?>
+                        </label>
+                        <input type="password" id="dok_konfirmasi_password" name="password" minlength="8" placeholder="<?= $isEditDokterOpen ? 'Kosongkan jika tetap' : 'Minimal 8 karakter' ?>" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5" <?= $isEditDokterOpen ? '' : 'required' ?>>
+                    </div>
+                    <div class="col-span-2">
+                        <label for="message" class="block mb-2.5 text-sm font-medium text-heading">Deksripsi</label>
+                        <textarea id="message" rows="4" class="border border-default-medium text-heading text-sm rounded-base focus:ring-brand focus:border-brand block w-full p-3.5 shadow-xs placeholder:text-body" placeholder="Profile tenaga layanan"></textarea>
                     </div>
                 </div>
             </form>
