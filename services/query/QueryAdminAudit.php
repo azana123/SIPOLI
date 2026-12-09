@@ -9,67 +9,39 @@ final class QueryAdminAudit {
     private static array $cacheNama = [];
 
     public static function daftar(array $filter): array {
+        $validTanggal = static function (string $nilai): ?string {
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $nilai) ? $nilai : null;
+        };
+
+        $dari   = $validTanggal(trim((string) ($filter['dari'] ?? '')));
+        $sampai = $validTanggal(trim((string) ($filter['sampai'] ?? '')));
+        $tabel  = trim((string) ($filter['tabel'] ?? ''));
+        $aksi   = trim((string) ($filter['aksi'] ?? ''));
+
+        $stmt = db()->prepare('CALL sp_laporan_audit(?, ?, ?, ?, ?, NULL, NULL)');
+        $stmt->execute([
+            $dari,
+            $sampai,
+            $tabel !== '' ? $tabel : null,
+            $aksi !== '' ? $aksi : null,
+            (int) ($filter['limit'] ?? 500),
+        ]);
+
+        $hasil = $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt->closeCursor();
+
+        $rows = [];
+        if ($hasil !== false && isset($hasil['p_rows'])) {
+            $decoded = json_decode((string) $hasil['p_rows'], true);
+            if (is_array($decoded)) {
+                $rows = $decoded;
+            }
+        }
+
         return [
-            'total' => self::hitung($filter),
-            'rows'  => self::ambil($filter),
+            'total' => $hasil === false ? 0 : (int) ($hasil['p_total'] ?? 0),
+            'rows'  => $rows,
         ];
-    }
-
-    public static function hitung(array $filter): int {
-        [$where, $params] = self::where($filter);
-        $stmt = db()->prepare("SELECT COUNT(*) FROM audit_log a $where");
-        $stmt->execute($params);
-        return (int) $stmt->fetchColumn();
-    }
-
-    /** @return array<int,array<string,mixed>> */
-    public static function ambil(array $filter): array {
-        [$where, $params] = self::where($filter);
-        $limit = (int) ($filter['limit'] ?? 500);
-        $limit = max(1, min(1000, $limit));
-
-        $stmt = db()->prepare("
-            SELECT a.id, a.tabel, a.record_id, a.aksi, a.user_id,
-                   array_to_string(a.kolom_berubah, ',') AS kolom_berubah,
-                   a.data_lama, a.data_baru, a.created_at,
-                   COALESCE(ps.nama, ad.nama, dk.nama, u.username, 'Sistem') AS pelaku,
-                   CASE
-                       WHEN ps.id IS NOT NULL THEN 'Pasien'
-                       WHEN ad.id IS NOT NULL THEN CASE WHEN ad.is_super THEN 'Super Admin' ELSE 'Admin' END
-                       WHEN dk.id IS NOT NULL THEN 'Dokter'
-                       WHEN u.id IS NOT NULL THEN u.role
-                       ELSE 'Sistem'
-                   END AS peran_pelaku,
-                   CASE a.tabel
-                       WHEN 'obat' THEN (SELECT nama_obat FROM obat WHERE id = a.record_id)
-                       WHEN 'pasien' THEN (SELECT nama FROM pasien WHERE id = a.record_id)
-                       WHEN 'users' THEN (SELECT username FROM users WHERE id = a.record_id)
-                       WHEN 'admin' THEN (SELECT nama FROM admin WHERE id = a.record_id)
-                       WHEN 'dokter' THEN (SELECT nama FROM dokter WHERE id = a.record_id)
-                       WHEN 'pemeriksaan' THEN (
-                           SELECT p.nama
-                             FROM pemeriksaan pm
-                             JOIN pasien p ON p.id = pm.pasien_id
-                            WHERE pm.id = a.record_id
-                       )
-                       WHEN 'resep_obat' THEN (
-                           SELECT COALESCE(o.nama_obat, r.nama_obat_luar)
-                             FROM resep_obat r
-                             LEFT JOIN obat o ON o.id = r.obat_id
-                            WHERE r.id = a.record_id
-                       )
-                   END AS label_data
-              FROM audit_log a
-              LEFT JOIN users u  ON u.id = a.user_id
-              LEFT JOIN pasien ps ON ps.user_id = u.id
-              LEFT JOIN admin ad ON ad.user_id = u.id
-              LEFT JOIN dokter dk ON dk.user_id = u.id
-              $where
-             ORDER BY a.created_at DESC, a.id DESC
-             LIMIT $limit
-        ");
-        $stmt->execute($params);
-        return $stmt->fetchAll();
     }
 
     public static function tabelList(): array {
@@ -287,39 +259,4 @@ final class QueryAdminAudit {
         }
     }
 
-    private static function where(array $filter): array {
-        $where  = [];
-        $params = [];
-
-        $dari = trim((string) ($filter['dari'] ?? ''));
-        $sampai = trim((string) ($filter['sampai'] ?? ''));
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dari)) {
-            $where[] = "(a.created_at AT TIME ZONE 'Asia/Jakarta')::date >= :dari";
-            $params[':dari'] = $dari;
-        }
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $sampai)) {
-            $where[] = "(a.created_at AT TIME ZONE 'Asia/Jakarta')::date <= :sampai";
-            $params[':sampai'] = $sampai;
-        }
-
-        $tabel = trim((string) ($filter['tabel'] ?? ''));
-        if ($tabel !== '') {
-            $where[] = 'a.tabel = :tabel';
-            $params[':tabel'] = $tabel;
-        }
-
-        $aksi = trim((string) ($filter['aksi'] ?? ''));
-        if ($aksi !== '') {
-            $where[] = 'a.aksi = :aksi';
-            $params[':aksi'] = $aksi;
-        }
-
-        $userId = (int) ($filter['user_id'] ?? 0);
-        if ($userId > 0) {
-            $where[] = 'a.user_id = :user_id';
-            $params[':user_id'] = $userId;
-        }
-
-        return [$where === [] ? '' : 'WHERE ' . implode(' AND ', $where), $params];
-    }
 }
