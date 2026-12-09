@@ -183,9 +183,9 @@ $presetAktif = static function (string $nama) use ($preset): string {
                             Tidak ada aktivitas pada rentang dan filter ini. Coba preset <strong>30 hari terakhir</strong> atau <strong>Bulan lalu</strong>.
                         </div>
                     <?php else: ?>
-                        <div class="overflow-x-auto border border-gray-100 rounded-base">
+                        <div class="overflow-x-auto max-h-[650px] overflow-y-auto border border-gray-100 rounded-base">
                             <table class="w-full text-sm text-left">
-                                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                                <thead class="sticky top-0 z-10 bg-gray-50 text-xs uppercase text-gray-500">
                                     <tr>
                                         <th class="px-4 py-3 whitespace-nowrap">Waktu</th>
                                         <th class="px-4 py-3">Pelaku</th>

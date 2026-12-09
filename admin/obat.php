@@ -226,9 +226,9 @@ try {
                     </form>
 
                     <!-- Table -->
-                    <div class="relative overflow-x-auto">
+                    <div class="relative overflow-x-auto max-h-[650px] overflow-y-auto">
                         <table class="w-full text-sm text-left text-gray-600">
-                            <thead class="text-xs text-gray-500 uppercase bg-gray-50/60 border-b border-gray-200">
+                            <thead class="sticky top-0 z-10 text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
                                 <tr>
                                     <th scope="col" class="px-4 py-3.5 font-semibold">Kode</th>
                                     <th scope="col" class="px-4 py-3.5 font-semibold">Nama Obat</th>

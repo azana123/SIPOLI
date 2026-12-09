@@ -302,9 +302,9 @@ foreach ($jadwalRows as $r) {
                     </form>
 
                     <!-- Table -->
-                    <div class="relative overflow-x-auto border-t border-gray-100 pt-2">
+                    <div class="relative overflow-x-auto max-h-[650px] overflow-y-auto border-t border-gray-100 pt-2">
                         <table class="w-full text-sm text-left text-gray-600">
-                            <thead class="text-xs text-gray-500 uppercase bg-gray-50/60 border-b border-gray-200">
+                            <thead class="sticky top-0 z-10 text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
                                 <tr>
                                     <th scope="col" class="px-4 py-3.5 font-semibold">Dokter / Psikolog</th>
                                     <th scope="col" class="px-4 py-3.5 font-semibold">Poli</th>
