@@ -1,3 +1,5 @@
+import { initCarousels } from 'flowbite';
+
 initShowPassword();
 initShowKonfirmasiPassword();
 initDataMasterCard();
@@ -211,6 +213,8 @@ function generateCardResep(index) {
                         </div>
   `;
 }
+
+initCarousels();
 
 // function detailDataResep(element = null) {
 //     const leftCard = document.getElementById('left-card-resep');
