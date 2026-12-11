@@ -65,7 +65,7 @@ if ($apakahLogin) {
                 </div>
             <?php else: ?>
                 <?php foreach ($notifikasi as $n): ?>
-                    <div class="bg-primary-50 border border-primary-200 rounded p-4 flex gap-3 relative mb-3">
+                    <div class="<?= $n['belum_dibaca'] ? 'bg-primary-50' : 'bg-white' ?> border border-primary-200 rounded p-4 flex gap-3 relative mb-3">
                         <!-- Icon Kiri -->
                         <div class="w-10 h-10 rounded-full bg-orange-100 text-orange-700 shrink-0 flex justify-center items-center mt-0.5">
                             <i class="fas fa-history text-lg"></i>
