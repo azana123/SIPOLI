@@ -40,7 +40,7 @@ if ($bannerBase !== '' && str_starts_with($bannerPath, $bannerBase)) {
     $bannerPath = substr($bannerPath, strlen($bannerBase)) ?: '/';
 }
 ?>
-<div class="px-4 md:px-6 pt-4">
+<div class="pt-4">
     <div class="max-w-7xl mx-auto rounded-base border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <?php if ($bannerSukses): ?>
             <p class="font-medium"><?= e($bannerSukses) ?></p>
@@ -52,13 +52,15 @@ if ($bannerBase !== '' && str_starts_with($bannerPath, $bannerBase)) {
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between <?= ($bannerSukses || $bannerError) ? 'mt-2' : '' ?>">
                 <p>
                     <i class="fas fa-envelope mr-1.5"></i>
-                    Email <strong><?= e($bannerEmail) ?></strong> belum diverifikasi.
-                    Login tetap bisa digunakan.
+                    <span class="text-xs">
+                        Email <strong><?= e($bannerEmail) ?></strong> belum diverifikasi.
+                        Login tetap bisa digunakan.
+                    </span>
                 </p>
                 <form action="<?= e(url('auth/kirim-ulang-verifikasi.php')) ?>" method="post" class="shrink-0">
                     <?= csrf_field() ?>
                     <input type="hidden" name="redirect" value="<?= e($bannerPath) ?>">
-                    <button type="submit" class="text-sm font-bold text-amber-900 underline hover:no-underline">
+                    <button type="submit" class="text-xs font-bold text-amber-900 underline hover:no-underline">
                         Kirim ulang email verifikasi
                     </button>
                 </form>
