@@ -101,9 +101,9 @@ if ($apakahLogin) {
 
         <!-- Desktop Hero Section (Absolute Background) -->
         <section class="hidden md:block w-full h-[80vh]">
-            <div id="controls-carousel-desktop" class="relative w-full h-full" data-carousel="static">
+            <div id="controls-carousel-desktop" class="relative w-full h-full" data-carousel="slide">
                 <div class="relative w-full h-full overflow-hidden">
-                    <div class="duration-700 ease-in-out transition-transform h-full" data-carousel-item="active">
+                    <div class="hidden duration-700 ease-in-out transition-transform h-full" data-carousel-item>
                         <img src="./assets/img/modal-img.png" class="block w-full h-full object-cover object-center" alt="Konsultasi Mental Health">
                         <div class="absolute inset-0 flex flex-col justify-center items-start pl-16 pr-24 z-10 bg-linear-to-r from-teal-900/60 via-teal-900/20 to-transparent">
                             <div class="inline-flex items-center gap-1.5 bg-[#0e5c68]/90 text-white rounded-full pr-5 pl-1 py-1 text-xs font-semibold mb-3">
@@ -115,7 +115,7 @@ if ($apakahLogin) {
                             <h2 class="text-white font-extrabold text-3xl md:text-5xl lg:text-6xl leading-tight mb-2">
                                 Konsultasi <span class="block text-[#a0f2ff]">Mental Health</span>
                             </h2>
-                            <p class="text-white/90 text-sm md:text-base max-w-[50%] leading-snug mb-4">
+                            <p class="text-white/90 text-sm md:text-xl max-w-[50%] leading-snug mb-4">
                                 Konsultasi dengan dokter dengan mudah dan cepat.
                             </p>
                             <a href="./users/jadwal-pemeriksaan.php?poli_id=3" class="bg-white text-[#0e5c68] hover:bg-neutral-100 transition font-bold text-xs md:text-sm px-5 py-2.5 rounded-full shadow-md">
@@ -135,7 +135,7 @@ if ($apakahLogin) {
                             <h2 class="text-white font-extrabold text-3xl md:text-5xl lg:text-6xl leading-tight mb-2">
                                 Buat Janji <span class="block text-[#a0f2ff]">Dengan Dokter</span>
                             </h2>
-                            <p class="text-white/90 text-sm md:text-base max-w-[50%] leading-snug">
+                            <p class="text-white/90 text-sm md:text-xl max-w-[50%] leading-snug">
                                 Pilih jadwal konsultasi yang sesuai untukmu.
                             </p>
                         </div>
@@ -150,9 +150,9 @@ if ($apakahLogin) {
                                 <span class="tracking-wide text-base">Dokter Profesional</span>
                             </div>
                             <h2 class="text-white font-extrabold text-3xl md:text-5xl lg:text-6xl leading-tight mb-2">
-                                Butuh Bantuan <span class="block text-[#a0f2ff]">Medis?</span>
+                                Butuh <span class="block text-[#a0f2ff]">Bantuan Medis?</span>
                             </h2>
-                            <p class="text-white/90 text-sm md:text-base max-w-[50%] leading-snug">
+                            <p class="text-white/90 text-sm md:text-xl max-w-[50%] leading-snug">
                                 Temukan dokter yang sesuai dengan kebutuhanmu.
                             </p>
                         </div>
@@ -194,7 +194,7 @@ if ($apakahLogin) {
 
                 <!-- Mobile Hero Section -->
                 <section class="hero rounded-2xl my-3 overflow-hidden md:hidden">
-                    <div id="controls-carousel" class="relative w-full" data-carousel="static">
+                    <div id="controls-carousel" class="relative w-full" data-carousel="slide">
                         <div class="relative w-full aspect-[2.1/1] overflow-hidden rounded-2xl">
                             <div class="duration-700 ease-in-out transition-transform" data-carousel-item="active">
                                 <img src="./assets/img/modal-img.png" class="block w-full h-full object-cover object-center" alt="Konsultasi Mental Health">
