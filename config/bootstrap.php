@@ -24,7 +24,29 @@ declare(strict_types=1);
 //    apa adanya; tanpa ini date()/strtotime() menampilkan jam UTC meski dilabeli WIB.
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'Asia/Jakarta');
 
-// 3. BASE_URL: kosong jika aplikasi ada di root domain (php -S, hosting).
+// 3. Header keamanan dasar. CSP sengaja tidak dipasang karena halaman masih
+//    memakai banyak script/style inline; aktifkan setelah itu dibereskan.
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    if ($https) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
+// 4. Detail error hanya untuk development; di production cukup masuk log.
+if ((getenv('APP_ENV') ?: 'development') === 'production') {
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+}
+ini_set('log_errors', '1');
+
+// 5. BASE_URL: kosong jika aplikasi ada di root domain (php -S, hosting).
 //    Jika dijalankan dari subfolder (mis. XAMPP: http://localhost/SIPOLI), isi
 //    APP_BASE_URL=/SIPOLI di .env.
 if (!defined('BASE_URL')) {

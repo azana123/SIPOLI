@@ -73,7 +73,7 @@ $adaItem    = $items !== [];
             color: #111827;
             font-family: "Segoe UI", Arial, sans-serif;
             font-size: 13px;
-            line-height: 1.5;
+            line-height: 1.4;
         }
         .toolbar {
             position: sticky;
@@ -108,21 +108,21 @@ $adaItem    = $items !== [];
             justify-content: space-between;
             gap: 16px;
             border-bottom: 2px solid #0f7485;
-            padding-bottom: 10px;
-            margin-bottom: 14px;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
         }
-        .kop h1 { margin: 0; font-size: 20px; color: #0f7485; letter-spacing: .3px; }
+        .kop h1 { margin: 0; font-size: 19px; color: #0f7485; letter-spacing: .3px; }
         .kop p { margin: 2px 0; font-size: 11px; color: #4b5563; }
         .kop .kanan { text-align: right; }
         .kop .kanan strong { display: block; font-size: 15px; color: #111827; }
-        .judul { text-align: center; margin: 0 0 4px; font-size: 17px; letter-spacing: 2px; text-transform: uppercase; }
-        .subjudul { text-align: center; margin: 0 0 16px; font-size: 11px; color: #6b7280; }
-        .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin-bottom: 14px; }
+        .judul { text-align: center; margin: 0 0 2px; font-size: 17px; letter-spacing: 2px; text-transform: uppercase; }
+        .subjudul { text-align: center; margin: 0 0 10px; font-size: 11px; color: #6b7280; }
+        .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; margin-bottom: 10px; }
         .meta div { display: flex; gap: 6px; }
         .meta span:first-child { width: 70px; color: #6b7280; }
         .meta span:last-child { font-weight: 600; }
-        .alergi { margin: -4px 0 12px; padding: 6px 10px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 11px; font-weight: 600; border-radius: 4px; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+        .alergi { margin: -2px 0 8px; padding: 5px 10px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 11px; font-weight: 600; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
         th {
             text-align: left;
             font-size: 11px;
@@ -130,9 +130,9 @@ $adaItem    = $items !== [];
             letter-spacing: .4px;
             color: #374151;
             border-bottom: 1.5px solid #9ca3af;
-            padding: 6px 8px;
+            padding: 5px 8px;
         }
-        td { padding: 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        td { padding: 6px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
         td.no { width: 26px; color: #6b7280; }
         td.jumlah { width: 90px; white-space: nowrap; }
         .nama { font-weight: 700; }
@@ -141,14 +141,14 @@ $adaItem    = $items !== [];
         .catatan {
             border: 1px dashed #9ca3af;
             border-radius: 5px;
-            padding: 8px 10px;
+            padding: 6px 10px;
             font-size: 11px;
             color: #4b5563;
-            margin-bottom: 22px;
+            margin-bottom: 10px;
         }
         .ttd { display: flex; justify-content: flex-end; }
         .ttd div { text-align: center; min-width: 200px; }
-        .ttd .ruang { height: 54px; }
+        .ttd .ruang { height: 36px; }
         .ttd .nama { border-top: 1px solid #111827; display: inline-block; padding-top: 3px; min-width: 180px; font-weight: 700; }
         .ttd .str { font-size: 10px; color: #6b7280; }
         .tidak-ada { padding: 24px; text-align: center; color: #6b7280; border: 1px dashed #d1d5db; border-radius: 6px; }
@@ -157,7 +157,13 @@ $adaItem    = $items !== [];
             body { background: #fff; }
             .toolbar { display: none; }
             .paper { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
-            @page { size: A5 landscape; margin: 10mm; }
+            @page { size: A5 landscape; margin: 8mm; }
+
+            thead { display: table-header-group; }
+            tr, .alergi, .catatan, .ttd, .footer {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
         }
     </style>
 </head>
@@ -236,19 +242,21 @@ $adaItem    = $items !== [];
                 </table>
             <?php endif; ?>
 
-            <?php if ($catatan !== ''): ?>
-                <div class="catatan"><?= e($catatan) ?></div>
-            <?php endif; ?>
+            <div class="footer">
+                <?php if ($catatan !== ''): ?>
+                    <div class="catatan"><?= e($catatan) ?></div>
+                <?php endif; ?>
 
-            <div class="ttd">
-                <div>
-                    <div><?= e($kota !== '' ? $kota . ', ' : '') ?><?= e(tanggalResepIndo($detail['created_at'])) ?></div>
-                    <div>Dokter pemeriksa,</div>
-                    <div class="ruang"></div>
-                    <div class="nama"><?= e($detail['nama_dokter']) ?></div>
-                    <?php if (!empty($detail['no_str'])): ?>
-                        <div class="str"><?= e($detail['no_str']) ?></div>
-                    <?php endif; ?>
+                <div class="ttd">
+                    <div>
+                        <div><?= e($kota !== '' ? $kota . ', ' : '') ?><?= e(tanggalResepIndo($detail['created_at'])) ?></div>
+                        <div>Dokter pemeriksa,</div>
+                        <div class="ruang"></div>
+                        <div class="nama"><?= e($detail['nama_dokter']) ?></div>
+                        <?php if (!empty($detail['no_str'])): ?>
+                            <div class="str"><?= e($detail['no_str']) ?></div>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
         </div>

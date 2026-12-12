@@ -79,18 +79,18 @@ if ($apakahLogin) {
                                 <!-- Konten Tengah & Kanan -->
                                 <div class="flex-1 flex flex-col justify-center">
                                     <div class="flex justify-between items-start gap-2">
-                                        <h3 class="font-bold text-gray-900 text-[15px] leading-snug transition-colors duration-300 group-hover:text-white"><?= $item['poli'] ?></h3>
+                                        <h3 class="font-bold text-gray-900 text-[15px] leading-snug transition-colors duration-300 group-hover:text-white"><?= e($item['poli']) ?></h3>
                                         <!-- Badge Status -->
                                         <span class="<?= $item['badge_color'] ?> text-2xs font-bold px-2 py-0.5 rounded whitespace-nowrap transition-colors duration-300">
-                                            <?= $item['status'] ?>
+                                            <?= e($item['status']) ?>
                                         </span>
                                     </div>
-                                    <p class="text-sm text-gray-500 mt-1 transition-colors duration-300 group-hover:text-white"><?= $item['dokter'] ?></p>
-                                    <p class="text-sm text-gray-500 transition-colors duration-300 group-hover:text-white"><?= $item['jadwal'] ?></p>
+                                    <p class="text-sm text-gray-500 mt-1 transition-colors duration-300 group-hover:text-white"><?= e($item['dokter']) ?></p>
+                                    <p class="text-sm text-gray-500 transition-colors duration-300 group-hover:text-white"><?= e($item['jadwal']) ?></p>
 
                                     <!-- Optional Note (Reschedule) -->
                                     <?php if (isset($item['note'])): ?>
-                                        <p class="text-xs text-primary-600 mt-0.5 transition-colors duration-300 group-hover:text-white"><?= $item['note'] ?></p>
+                                        <p class="text-xs text-primary-600 mt-0.5 transition-colors duration-300 group-hover:text-white"><?= e($item['note']) ?></p>
                                     <?php endif; ?>
                                 </div>
                             </a>
@@ -119,18 +119,18 @@ if ($apakahLogin) {
                                 <!-- Konten Tengah & Kanan -->
                                 <div class="flex-1 flex flex-col justify-center">
                                     <div class="flex justify-between items-start gap-2">
-                                        <h3 class="font-bold text-gray-900 text-[15px] leading-snug transition-colors duration-300 group-hover:text-white"><?= $item['poli'] ?></h3>
+                                        <h3 class="font-bold text-gray-900 text-[15px] leading-snug transition-colors duration-300 group-hover:text-white"><?= e($item['poli']) ?></h3>
                                         <!-- Badge Status -->
                                         <span class="<?= $item['badge_color'] ?> text-2xs font-bold px-2 py-0.5 rounded whitespace-nowrap transition-colors duration-300">
-                                            <?= $item['status'] ?>
+                                            <?= e($item['status']) ?>
                                         </span>
                                     </div>
-                                    <p class="text-sm text-gray-500 mt-1 transition-colors duration-300 group-hover:text-white"><?= $item['dokter'] ?></p>
-                                    <p class="text-sm text-gray-500 transition-colors duration-300 group-hover:text-white"><?= $item['jadwal'] ?></p>
+                                    <p class="text-sm text-gray-500 mt-1 transition-colors duration-300 group-hover:text-white"><?= e($item['dokter']) ?></p>
+                                    <p class="text-sm text-gray-500 transition-colors duration-300 group-hover:text-white"><?= e($item['jadwal']) ?></p>
 
                                     <!-- Optional Note (Reschedule) -->
                                     <?php if (isset($item['note'])): ?>
-                                        <p class="text-xs text-primary-600 mt-0.5 transition-colors duration-300 group-hover:text-white"><?= $item['note'] ?></p>
+                                        <p class="text-xs text-primary-600 mt-0.5 transition-colors duration-300 group-hover:text-white"><?= e($item['note']) ?></p>
                                     <?php endif; ?>
                                 </div>
                             </a>
