@@ -248,9 +248,9 @@ if ($jadwalHariIni) {
                             Buka daftar pasien <i class="fas fa-arrow-right text-xs"></i>
                         </a>
                     </div>
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto max-h-[650px] overflow-y-auto">
                         <table class="w-full text-sm text-left text-gray-600">
-                            <thead class="text-xs text-gray-500 bg-gray-50/50 border-b border-gray-200 uppercase">
+                            <thead class="sticky top-0 z-10 text-xs text-gray-500 bg-gray-50 border-b border-gray-200 uppercase">
                                 <tr>
                                     <th scope="col" class="px-6 py-3 font-medium">Pasien / NIM atau NIP</th>
                                     <th scope="col" class="px-6 py-3 font-medium">Jam / Antrean</th>

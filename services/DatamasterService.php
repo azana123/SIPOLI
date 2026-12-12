@@ -55,6 +55,7 @@ final class DatamasterService {
         $profesi  = strtolower(api_str($in, 'profesi'));
         $noStr    = api_nullable_str($in, 'no_str');
         $noHp     = api_nullable_str($in, 'no_hp');
+        $deskripsi = api_nullable_str($in, 'deskripsi');
 
         if ($nama === '' || $username === '' || $poliId <= 0) {
             throw new ApiException('Nama, username, dan poli layanan wajib diisi.');
@@ -62,8 +63,11 @@ final class DatamasterService {
         if (!in_array($profesi, self::PROFESI, true)) {
             throw new ApiException('Pilihan profesi tidak sesuai.');
         }
+        if ($deskripsi !== null && mb_strlen($deskripsi) > 255) {
+            throw new ApiException('Deskripsi maksimal 255 karakter.');
+        }
 
-        $hasil = api_transaction(static function (PDO $pdo) use ($id, $nama, $username, $email, $password, $poliId, $profesi, $noStr, $noHp): array {
+        $hasil = api_transaction(static function (PDO $pdo) use ($id, $nama, $username, $email, $password, $poliId, $profesi, $noStr, $noHp, $deskripsi): array {
             if ($id > 0) {
                 $stmtGet = $pdo->prepare('
                     SELECT d.user_id, u.email
@@ -81,7 +85,7 @@ final class DatamasterService {
 
                 $stmt = $pdo->prepare("
                     UPDATE dokter
-                       SET poli_id = :poli, nama = :nama, no_str = :str, no_hp = :hp, profesi = :profesi
+                       SET poli_id = :poli, nama = :nama, no_str = :str, no_hp = :hp, profesi = :profesi, deskripsi = :deskripsi
                      WHERE id = :id
                 ");
                 $stmt->bindValue(':poli', $poliId, PDO::PARAM_INT);
@@ -89,6 +93,7 @@ final class DatamasterService {
                 $stmt->bindValue(':str', $noStr, $noStr === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
                 $stmt->bindValue(':hp', $noHp, $noHp === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
                 $stmt->bindValue(':profesi', $profesi);
+                $stmt->bindValue(':deskripsi', $deskripsi, $deskripsi === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
                 $stmt->bindValue(':id', $id, PDO::PARAM_INT);
                 $stmt->execute();
 
@@ -116,8 +121,8 @@ final class DatamasterService {
             $uid = (int) $stmtU->fetchColumn();
 
             $stmtD = $pdo->prepare("
-                INSERT INTO dokter (user_id, poli_id, nama, no_str, no_hp, profesi, is_active)
-                VALUES (:uid, :poli, :nama, :str, :hp, :profesi, TRUE) RETURNING id
+                INSERT INTO dokter (user_id, poli_id, nama, no_str, no_hp, profesi, deskripsi, is_active)
+                VALUES (:uid, :poli, :nama, :str, :hp, :profesi, :deskripsi, TRUE) RETURNING id
             ");
             $stmtD->bindValue(':uid', $uid, PDO::PARAM_INT);
             $stmtD->bindValue(':poli', $poliId, PDO::PARAM_INT);
@@ -125,6 +130,7 @@ final class DatamasterService {
             $stmtD->bindValue(':str', $noStr, $noStr === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $stmtD->bindValue(':hp', $noHp, $noHp === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $stmtD->bindValue(':profesi', $profesi);
+            $stmtD->bindValue(':deskripsi', $deskripsi, $deskripsi === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $stmtD->execute();
 
             return [

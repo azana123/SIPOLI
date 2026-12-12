@@ -115,9 +115,9 @@ try {
                 <div class="bg-white border border-gray-200 rounded-base shadow-sm p-6">
                     <h3 class="text-lg font-bold text-gray-900 mb-4">Riwayat pengiriman informasi</h3>
 
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto max-h-[650px] overflow-y-auto">
                         <table class="w-full text-sm text-left text-gray-600">
-                            <thead class="text-xs text-gray-500 uppercase bg-gray-50/60 border-b border-gray-200">
+                            <thead class="sticky top-0 z-10 text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
                                 <tr>
                                     <th scope="col" class="px-4 py-3 font-semibold">Waktu Kirim</th>
                                     <th scope="col" class="px-4 py-3 font-semibold">Judul &amp; Isi Pengumuman</th>

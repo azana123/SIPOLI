@@ -54,9 +54,9 @@
         </div>
     </form>
 
-    <div class="relative overflow-x-auto overflow-y-auto h-1/2">
+    <div class="relative overflow-x-auto overflow-y-auto max-h-[650px]">
         <table class="w-full text-sm text-left rtl:text-right text-body table-auto">
-            <thead class="text-xs text-heading uppercase bg-neutral-primary border-b border-primary-400-05">
+            <thead class="sticky top-0 z-10 text-xs text-heading uppercase bg-neutral-primary border-b border-primary-400-05">
                 <tr>
                     <th scope="col" class="p-3">Identitas Tenaga Layanan</th>
                     <th scope="col" class="p-3">Kontak / Akun</th>

@@ -26,7 +26,7 @@ BEGIN;
 \ir tables/19_pengaturan_klinik.sql
 \ir tables/20_user_tokens.sql
 
--- 2. Fitur (27 Modul Trigger, Function & View)
+-- 2. Fitur (28 Modul Trigger, Function, View & Procedure)
 \ir features/01_autentikasi.sql
 \ir features/02_audit_log.sql
 \ir features/03_notifikasi_admin.sql
@@ -54,6 +54,7 @@ BEGIN;
 \ir features/25_job_scheduler.sql
 \ir features/26_views_dashboard.sql
 \ir features/27_validasi_civitas.sql
+\ir features/28_laporan_audit.sql
 
 -- 3. Data Awal (Seeds)
 \ir seeds/01_poli.sql

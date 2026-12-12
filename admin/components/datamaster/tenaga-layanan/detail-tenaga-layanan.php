@@ -1,5 +1,6 @@
 <?php
 $isDetDokterOpen = !empty($detailDokter);
+$detDeskripsi    = trim((string) ($detailDokter['deskripsi'] ?? ''));
 ?>
 <!-- Modal Detail Tenaga Layanan -->
 <div id="modal-detail-tenaga-layanan" tabindex="-1" aria-hidden="<?= $isDetDokterOpen ? 'false' : 'true' ?>" class="<?= $isDetDokterOpen ? 'flex bg-gray-900/50' : 'hidden' ?> overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
@@ -55,7 +56,7 @@ $isDetDokterOpen = !empty($detailDokter);
                         </div>
                         <div class="col-span-2">
                             <span class="block text-sm font-medium text-gray-500 mb-1">Deskripsi Tenaga Layanan</span>
-                            <p class="text-base font-bold text-gray-900">Lorem ipsum dolor sit amet consectetur adipisicing elit. Velit, voluptates incidunt? Quo, aspernatur ipsum. Illum earum assumenda minus atque suscipit. Eum ea quisquam, a error repudiandae eos mollitia dolor obcaecati?</p>
+                            <p class="text-base font-bold text-gray-900 whitespace-pre-line"><?= $detDeskripsi !== '' ? e($detDeskripsi) : 'Belum diisi' ?></p>
                         </div>
                     </div>
                 </div>

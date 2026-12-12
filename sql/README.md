@@ -32,7 +32,8 @@ sql
 │   ├── 24_job_antrean.sql
 │   ├── 25_job_scheduler.sql
 │   ├── 26_views_dashboard.sql
-│   └── 27_validasi_civitas.sql
+│   ├── 27_validasi_civitas.sql
+│   └── 28_laporan_audit.sql
 ├── install.sql
 ├── seeds
 │   ├── 01_poli.sql
@@ -115,9 +116,10 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 | 45 | `features/25_job_scheduler.sql` | Pintu masuk scheduler (fn_job_pagi, fn_job_malam) |
 | 46 | `features/26_views_dashboard.sql` | View untuk dashboard & layar antrean |
 | 47 | `features/27_validasi_civitas.sql` | Validasi pasien apakah termasuk civitas akademika/tidak, termasuk registrasi dengan email |
-| 48 | `seeds/01_poli.sql` | Seed 3 poli (kuota contoh) |
-| 49 | `seeds/02_data_civitas.sql` | Seed data civitas akademika untuk pencocokan registrasi |
-| 50 | `seeds/03_pengaturan_klinik.sql` | Seed identitas klinik untuk kop resep luar |
+| 48 | `features/28_laporan_audit.sql` | Stored procedure laporan audit (filter tanggal, modul, aksi) |
+| 49 | `seeds/01_poli.sql` | Seed 3 poli (kuota contoh) |
+| 50 | `seeds/02_data_civitas.sql` | Seed data civitas akademika untuk pencocokan registrasi |
+| 51 | `seeds/03_pengaturan_klinik.sql` | Seed identitas klinik untuk kop resep luar |
 
 Aturan: semua `tables/` dijalankan sebelum `features/` (function SQL dan trigger butuh tabelnya), dan `seeds/` terakhir. Urutan di dalam `features/` sudah disusun menurut dependensi; fitur yang memanggil fitur lain mencantumkannya di baris `DEPEND`.
 
