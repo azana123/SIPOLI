@@ -1,6 +1,8 @@
 <?php
 $isDetDokterOpen = !empty($detailDokter);
 $detDeskripsi    = trim((string) ($detailDokter['deskripsi'] ?? ''));
+$detJenisKelamin = $detailDokter['jenis_kelamin'] ?? '';
+$detJenisKelamin = $detJenisKelamin === 'P' ? 'Perempuan' : ($detJenisKelamin === 'L' ? 'Laki-laki' : 'Belum diisi');
 ?>
 <!-- Modal Detail Tenaga Layanan -->
 <div id="modal-detail-tenaga-layanan" tabindex="-1" aria-hidden="<?= $isDetDokterOpen ? 'false' : 'true' ?>" class="<?= $isDetDokterOpen ? 'flex bg-gray-900/50' : 'hidden' ?> overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
@@ -37,6 +39,10 @@ $detDeskripsi    = trim((string) ($detailDokter['deskripsi'] ?? ''));
                         <div>
                             <span class="block text-sm font-medium text-gray-500 mb-1">Profesi</span>
                             <p class="text-base font-bold text-gray-900 capitalize"><?= e($detailDokter['profesi']) ?></p>
+                        </div>
+                        <div>
+                            <span class="block text-sm font-medium text-gray-500 mb-1">Jenis Kelamin</span>
+                            <p class="text-base font-bold text-gray-900"><?= e($detJenisKelamin) ?></p>
                         </div>
                         <div>
                             <span class="block text-sm font-medium text-gray-500 mb-1">Username Akun</span>

@@ -6,6 +6,8 @@ $edUsername = $editDokter['username'] ?? '';
 $edEmail    = $editDokter['email'] ?? '';
 $edPoliId   = (int) ($editDokter['poli_id'] ?? 0);
 $edProfesi  = $editDokter['profesi'] ?? 'dokter umum';
+$edJenisKelamin = $editDokter['jenis_kelamin'] ?? '';
+$edJenisKelamin = in_array($edJenisKelamin, ['L', 'P'], true) ? $edJenisKelamin : '';
 $edStr      = $editDokter['no_str'] ?? '';
 $edHp       = $editDokter['no_hp'] ?? '';
 $edDeskripsi = $editDokter['deskripsi'] ?? '';
@@ -65,6 +67,16 @@ $edDeskripsi = $editDokter['deskripsi'] ?? '';
                             <option value="dokter gigi" <?= $edProfesi === 'dokter gigi' ? 'selected' : '' ?>>Dokter Gigi</option>
                             <option value="psikolog" <?= $edProfesi === 'psikolog' ? 'selected' : '' ?>>Psikolog</option>
                         </select>
+                    </div>
+
+                    <div>
+                        <label for="dok_jenis_kelamin" class="block mb-2 text-sm font-medium text-gray-600">Jenis Kelamin</label>
+                        <select id="dok_jenis_kelamin" name="jenis_kelamin" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5">
+                            <option value="" <?= $edJenisKelamin === '' ? 'selected' : '' ?>>- Pilih -</option>
+                            <option value="L" <?= $edJenisKelamin === 'L' ? 'selected' : '' ?>>Laki-laki</option>
+                            <option value="P" <?= $edJenisKelamin === 'P' ? 'selected' : '' ?>>Perempuan</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Dipakai untuk ikon dokter di beranda.</p>
                     </div>
 
                     <div>

@@ -5,7 +5,7 @@ final class QueryPasienDokter {
     // Baris dokter aktif mentah beserta jam praktiknya
     public static function mentah(int $limit = 6): array {
         return db()->query("
-            SELECT d.id, d.nama, d.profesi, po.id AS poli_id, po.nama AS poli, po.butuh_reservasi,
+            SELECT d.id, d.nama, d.profesi, d.jenis_kelamin, po.id AS poli_id, po.nama AS poli, po.butuh_reservasi,
                    MIN(j.jam_mulai)::text AS jam_mulai,
                    MAX(j.jam_selesai)::text AS jam_selesai,
                    EXISTS (
@@ -58,7 +58,7 @@ final class QueryPasienDokter {
                  LIMIT 1
             ) vt ON TRUE
             WHERE d.is_active = TRUE
-            GROUP BY d.id, d.nama, d.profesi, po.id, po.nama, po.butuh_reservasi,
+            GROUP BY d.id, d.nama, d.profesi, d.jenis_kelamin, po.id, po.nama, po.butuh_reservasi,
                      vt.tanggal, vt.jam_mulai, vt.jam_selesai, vt.sisa_kuota
             ORDER BY d.id
             LIMIT {$limit}
@@ -110,7 +110,7 @@ final class QueryPasienDokter {
             return null;
         }
         $stmt = db()->prepare("
-            SELECT d.id, d.nama, d.profesi, d.deskripsi, po.nama AS poli
+            SELECT d.id, d.nama, d.profesi, d.deskripsi, d.jenis_kelamin, po.nama AS poli
               FROM dokter d
               JOIN poli po ON po.id = d.poli_id
              WHERE d.id = :id AND d.is_active = TRUE
