@@ -1,33 +1,21 @@
-import { initCarousels } from 'flowbite';
-
-initShowPassword();
-initShowKonfirmasiPassword();
+initPasswordToggle("eye", "form-password");
+initPasswordToggle("eye-konfirmasi", "form-konfirmasi-password");
 initDataMasterCard();
 
-function initShowPassword() {
-  const eye = document.getElementById("eye");
-  if (!eye) {
+// Satu implementasi untuk semua tombol lihat/sembunyikan password.
+// Saat password tersembunyi tampil ikon mata terbuka (ajakan menampilkan),
+// saat terlihat tampil ikon mata dicoret (ajakan menyembunyikan).
+function initPasswordToggle(eyeId, inputId) {
+  const eye = document.getElementById(eyeId);
+  const password = document.getElementById(inputId);
+  if (!eye || !password) {
     return;
   }
+
   const icon = eye.querySelector("i");
-  const password = document.getElementById("form-password");
-
-  eye.addEventListener("click", () => {
-    const isText = password.type === "text";
-
-    password.type = isText ? "password" : "text";
-    icon.classList.toggle("fa-eye", isText);
-    icon.classList.toggle("fa-eye-slash", !isText);
-  });
-}
-
-function initShowKonfirmasiPassword() {
-  const eye = document.getElementById("eye-konfirmasi");
-  if (!eye) {
+  if (!icon) {
     return;
   }
-  const icon = eye.querySelector("i");
-  const password = document.getElementById("form-konfirmasi-password");
 
   eye.addEventListener("click", () => {
     const isText = password.type === "text";
@@ -39,9 +27,9 @@ function initShowKonfirmasiPassword() {
 }
 
 function initDataMasterCard() {
-  const radioButtons = document.querySelectorAll('input[type="radio"]');
+  const radioButtons = document.querySelectorAll('input[name="datamaster"]');
 
-  if (!radioButtons) {
+  if (!radioButtons.length) {
     return;
   }
 
@@ -56,7 +44,6 @@ function initDataMasterCard() {
       // 3. Find and show the specific card that matches the selected ID
       // Assuming your target cards have IDs like "card-pasien"
       const cardToShow = document.getElementById(`card-daftar-${selectedId}`);
-      console.log(cardToShow);
       if (cardToShow) {
         cardToShow.classList.remove("hidden");
       }
@@ -81,7 +68,6 @@ function detailDataPenanganan(element = null) {
     if (element) {
       // Reset semua baris ke warna default (putih)
       const allRows = document.querySelectorAll(".items-card");
-      console.log(element);
 
       allRows.forEach(row => {
         row.classList.remove(
@@ -113,10 +99,7 @@ function detailDataPenanganan(element = null) {
 
 function addResepObat() {
   const newResepContainer = document.getElementById("form-resep-obat");
-  var cardCount = document.getElementsByClassName("card-obat").length;
-
-  console.log(cardCount);
-  
+  const cardCount = document.getElementsByClassName("card-obat").length;
 
   if (newResepContainer) {
     newResepContainer.insertAdjacentHTML(
@@ -213,8 +196,6 @@ function generateCardResep(index) {
                         </div>
   `;
 }
-
-initCarousels();
 
 // function detailDataResep(element = null) {
 //     const leftCard = document.getElementById('left-card-resep');
