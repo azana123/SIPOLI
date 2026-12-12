@@ -20,7 +20,11 @@ declare(strict_types=1);
     }
 })();
 
-// 2. BASE_URL: kosong jika aplikasi ada di root domain (php -S, hosting).
+// 2. Zona waktu tampilan. DB menyimpan TIMESTAMPTZ (UTC) dan PDO mengembalikannya
+//    apa adanya; tanpa ini date()/strtotime() menampilkan jam UTC meski dilabeli WIB.
+date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'Asia/Jakarta');
+
+// 3. BASE_URL: kosong jika aplikasi ada di root domain (php -S, hosting).
 //    Jika dijalankan dari subfolder (mis. XAMPP: http://localhost/SIPOLI), isi
 //    APP_BASE_URL=/SIPOLI di .env.
 if (!defined('BASE_URL')) {

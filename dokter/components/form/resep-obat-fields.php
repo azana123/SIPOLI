@@ -30,7 +30,7 @@ $katalogObat = $katalogObat ?? [];
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-                <div class="md:col-span-3">
+                <div class="md:col-span-4">
                     <label class="block mb-2 text-sm font-medium text-gray-700">Jenis obat</label>
                     <select name="jenis_obat[]" onchange="toggleJenisObat(this)" class="jenis-obat bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5">
                         <option value="katalog">Obat katalog klinik</option>
@@ -38,9 +38,9 @@ $katalogObat = $katalogObat ?? [];
                     </select>
                 </div>
 
-                <div class="obat-katalog-fields md:col-span-9">
-                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-                        <div class="md:col-span-6">
+                <div class="obat-katalog-fields md:col-span-8">
+                    <div class="space-y-4">
+                        <div>
                             <label class="block mb-2 text-sm font-medium text-gray-700">Nama obat katalog</label>
                             <select name="obat_id[]" onchange="updateInfoKatalogObat(this)" class="select-obat bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5">
                                 <option value="">-- Tanpa obat / Pilih obat --</option>
@@ -61,24 +61,26 @@ $katalogObat = $katalogObat ?? [];
                             </select>
                         </div>
 
-                        <div class="md:col-span-2">
-                            <label class="block mb-2 text-sm font-medium text-gray-700">Bentuk</label>
-                            <div class="info-bentuk p-2.5 bg-cyan-50/70 border border-cyan-100/60 text-center text-sm font-medium text-gray-600 rounded">&mdash;</div>
-                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-700">Bentuk</label>
+                                <div class="info-bentuk p-2.5 bg-cyan-50/70 border border-cyan-100/60 text-center text-sm font-medium text-gray-600 rounded">&mdash;</div>
+                            </div>
 
-                        <div class="md:col-span-2">
-                            <label class="block mb-2 text-sm font-medium text-gray-700">Satuan</label>
-                            <div class="info-satuan p-2.5 bg-cyan-50/70 border border-cyan-100/60 text-center text-sm font-medium text-gray-600 rounded">&mdash;</div>
-                        </div>
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-700">Satuan</label>
+                                <div class="info-satuan p-2.5 bg-cyan-50/70 border border-cyan-100/60 text-center text-sm font-medium text-gray-600 rounded">&mdash;</div>
+                            </div>
 
-                        <div class="md:col-span-2">
-                            <label class="block mb-2 text-sm font-medium text-gray-700">Stok klinik</label>
-                            <div class="info-stok p-2.5 bg-cyan-50/70 border border-cyan-100/60 text-center text-sm font-bold text-primary-700 rounded">&mdash;</div>
+                            <div>
+                                <label class="block mb-2 text-sm font-medium text-gray-700">Stok klinik</label>
+                                <div class="info-stok p-2.5 bg-cyan-50/70 border border-cyan-100/60 text-center text-sm font-bold text-primary-700 rounded">&mdash;</div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="obat-luar-fields md:col-span-9 hidden">
+                <div class="obat-luar-fields md:col-span-8 hidden">
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
                         <div class="md:col-span-8">
                             <label class="block mb-2 text-sm font-medium text-gray-700">Nama obat luar</label>
