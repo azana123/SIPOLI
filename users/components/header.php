@@ -114,6 +114,6 @@ if (isset($_SESSION['user_id'], $_SESSION['role']) && $_SESSION['role'] === 'pas
     </div>
 </header>
 
-<div class="px-20">
+<div class="px-5 md:px-20">
     <?php require_once __DIR__ . '/../../components/email-verification-banner.php'; ?>
 </div>
