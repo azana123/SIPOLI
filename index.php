@@ -51,12 +51,12 @@ if ($apakahLogin) {
     <div class="w-full min-h-screen bg-primary-500 md:bg-transparent relative">
 
         <!-- Header / Navbar Overlay -->
-        <header class="flex justify-between items-center w-full py-4 px-6 md:px-20 text-page relative md:absolute md:top-0 md:inset-x-0 z-50">
+        <header class="flex justify-between items-center w-full py-4 px-6 md:px-20 gap-4 text-page relative md:absolute md:top-0 md:inset-x-0 z-50">
             <a href="./index.php" class="brand text-xl font-bold tracking-wider">
                 SIPOLI
             </a>
 
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-0 md:gap-4">
                 <?php if ($apakahLogin): ?>
                     <!-- Tombol Notifikasi (hanya muncul jika login) -->
                     <a href="./users/notifikasi.php" class="notifikasi relative text-lg w-10 h-10 flex items-center justify-center bg-primary hover:bg-primary-700 rounded-full transition" aria-label="Notifikasi">
@@ -72,13 +72,15 @@ if ($apakahLogin) {
                     <div class="profile relative">
                         <button type="button" data-dropdown-toggle="dropdown-pasien-beranda" class="flex items-center gap-2 bg-primary px-3.5 py-1.5 rounded-base hover:bg-primary-700 transition font-medium text-page cursor-pointer">
                             <i class="fas fa-user-circle text-lg"></i>
-                            <span>Halo, <?= e($namaPasien) ?></span>
+                            <div class="max-w-40">
+                                <span class="line-clamp-1 wrap-break-word">Halo, <?= e($namaPasien) ?></span>
+                            </div>
                             <i class="fas fa-chevron-down text-xs"></i>
                         </button>
 
                         <div id="dropdown-pasien-beranda" class="z-50 hidden absolute end-0 top-12 bg-white text-gray-800 border border-default-medium rounded-base shadow-lg w-48" role="none">
                             <div class="px-4 py-3 border-b border-gray-100" role="none">
-                                <p class="text-sm font-bold text-heading truncate" role="none"><?= e($namaPasien) ?></p>
+                                <p class="text-sm font-bold text-heading" role="none"><?= e($namaPasien) ?></p>
                                 <p class="text-xs text-body truncate mt-0.5" role="none">Pasien &bull; SIPOLI</p>
                             </div>
                             <ul class="p-2 text-sm font-medium" role="none">
