@@ -91,7 +91,7 @@ if ($apakahLogin) {
                     <ul class="flex justify-between md:justify-start md:gap-3">
                         <li>
                             <input type="radio" id="semua" name="hosting" value="" onchange="location.href='?tanggal=<?= $tanggalDipilih ?>'" <?= $poliId === 0 ? 'checked' : '' ?> class="hidden peer" required />
-                            <label for="semua" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-brand-softer hover:bg-neutral-secondary-medium peer-checked:text-fg-brand-strong">
+                            <label for="semua" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-primary hover:bg-neutral-secondary-medium peer-checked:text-white">
                                 <div class="block">
                                     <div class="w-full font-semibold">Semua</div>
                                 </div>
@@ -99,7 +99,7 @@ if ($apakahLogin) {
                         </li>
                         <li>
                             <input type="radio" id="umum" name="hosting" value="1" onchange="location.href='?poli_id=1&tanggal=<?= $tanggalDipilih ?>'" <?= $poliId === 1 ? 'checked' : '' ?> class="hidden peer" required />
-                            <label for="umum" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-brand-softer hover:bg-neutral-secondary-medium peer-checked:text-fg-brand-strong">
+                            <label for="umum" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-primary hover:bg-neutral-secondary-medium peer-checked:text-white">
                                 <div class="block">
                                     <div class="w-full font-semibold">Umum</div>
                                 </div>
@@ -107,7 +107,7 @@ if ($apakahLogin) {
                         </li>
                         <li>
                             <input type="radio" id="gigi" name="hosting" value="2" onchange="location.href='?poli_id=2&tanggal=<?= $tanggalDipilih ?>'" <?= $poliId === 2 ? 'checked' : '' ?> class="hidden peer" required />
-                            <label for="gigi" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-brand-softer hover:bg-neutral-secondary-medium peer-checked:text-fg-brand-strong">
+                            <label for="gigi" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-primary hover:bg-neutral-secondary-medium peer-checked:text-white">
                                 <div class="block">
                                     <div class="w-full font-semibold">Gigi</div>
                                 </div>
@@ -115,7 +115,7 @@ if ($apakahLogin) {
                         </li>
                         <li>
                             <input type="radio" id="konseling" name="hosting" value="3" onchange="location.href='?poli_id=3&tanggal=<?= $tanggalDipilih ?>'" <?= $poliId === 3 ? 'checked' : '' ?> class="hidden peer" required />
-                            <label for="konseling" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-brand-softer hover:bg-neutral-secondary-medium peer-checked:text-fg-brand-strong">
+                            <label for="konseling" class="inline-flex items-center justify-between text-sm py-3 px-4 rounded-full text-body bg-neutral-primary-soft border-1 border-default rounded-base cursor-pointer peer-checked:hover:bg-brand-softer peer-checked:border-brand-subtle peer-checked:bg-primary hover:bg-neutral-secondary-medium peer-checked:text-white">
                                 <div class="block">
                                     <div class="w-full font-semibold">Konseling</div>
                                 </div>
@@ -124,14 +124,14 @@ if ($apakahLogin) {
                     </ul>
                 </div>
 
-                <h4 class="month my-3 text-xl font-bold"><?= e($labelBulan) ?></h4>
+                <h4 class="month my-3 text-lg md:text-xl font-bold"><?= e($labelBulan) ?></h4>
 
                 <!-- Slider tanggal: hanya H+1 s.d. H+7 -->
                 <div class="date-filter grid grid-cols-7 gap-2">
                     <?php foreach ($daftarTanggal as $t): ?>
                         <a href="?tanggal=<?= e($t['tanggal']) ?><?= $queryPoli ?>" class="<?= $t['tanggal'] === $tanggalDipilih ? 'bg-primary-500 text-white shadow-md' : 'bg-white text-gray-700 hover:bg-gray-50' ?> rounded flex flex-col items-center justify-center py-2 text-sm transition-colors border border-gray-100">
                             <span class="day text-xs font-medium"><?= e($t['hari']) ?></span>
-                            <span class="date font-bold text-lg leading-none mt-1"><?= (int) $t['angka'] ?></span>
+                            <span class="date font-bold text-base leading-none mt-1"><?= (int) $t['angka'] ?></span>
                         </a>
                     <?php endforeach; ?>
                 </div>
