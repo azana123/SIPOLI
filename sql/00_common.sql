@@ -1,7 +1,7 @@
 -- =====================================================================
 -- MODUL   : common (extension & fungsi util)
 -- URUTAN  : 00
--- ISI     : btree_gist, fn_set_updated_at, fn_today, fn_status_efektif_jadwal
+-- ISI     : btree_gist, fn_set_updated_at, fn_today, fn_jam_tutup, fn_jeda_antar_blok_menit, fn_status_efektif_jadwal
 -- DEPEND  : -
 -- =====================================================================
 
@@ -19,6 +19,40 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION fn_today() RETURNS DATE AS $$
     SELECT (NOW() AT TIME ZONE 'Asia/Jakarta')::date;
 $$ LANGUAGE sql STABLE;
+
+-- Jam tutup layanan klinik (berlaku untuk semua poli), disimpan di
+-- pengaturan_klinik('jam_tutup'). plpgsql dipakai agar body tidak diparse
+-- sebelum tabel pengaturan_klinik dibuat saat install fresh.
+CREATE OR REPLACE FUNCTION fn_jam_tutup() RETURNS TIME AS $$
+DECLARE
+    v_nilai TEXT;
+BEGIN
+    SELECT nilai INTO v_nilai FROM pengaturan_klinik WHERE kunci = 'jam_tutup';
+    IF v_nilai IS NULL OR btrim(v_nilai) = '' THEN
+        RETURN TIME '20:00';
+    END IF;
+    RETURN v_nilai::time;
+EXCEPTION
+    WHEN undefined_table THEN
+        RETURN TIME '20:00';
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+-- Jeda minimal (menit) antar blok jadwal pada poli & tanggal yang sama.
+-- Default 30 menit. Berlaku di dalam satu poli; antar-poli boleh rapat.
+CREATE OR REPLACE FUNCTION fn_jeda_antar_blok_menit() RETURNS INT AS $$
+DECLARE
+    v_nilai TEXT;
+BEGIN
+    SELECT nilai INTO v_nilai FROM pengaturan_klinik WHERE kunci = 'jeda_antar_blok_menit';
+    RETURN COALESCE(NULLIF(btrim(v_nilai), '')::int, 30);
+EXCEPTION
+    WHEN undefined_table THEN
+        RETURN 30;
+    WHEN invalid_text_representation THEN
+        RETURN 30;
+END;
+$$ LANGUAGE plpgsql STABLE;
 
 -- Status jadwal yang ditampilkan: keputusan admin ('tutup') tetap menang.
 -- Sesi yang sudah lewat (tanggal kemarin atau jam_selesai sudah tercapai)

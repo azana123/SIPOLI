@@ -70,6 +70,8 @@ $detailJadwal         = null;
 $detailPasienList     = [];
 $editJadwal           = null;
 $errorDb              = false;
+$pengaturanJadwal     = ['jam_tutup' => '20:00', 'jeda_antar_blok_menit' => 30];
+$slotHarian           = [];
 
 $statTotalJadwal      = 0;
 $statDipublikasi      = 0;
@@ -83,6 +85,12 @@ try {
     $listPoli = QueryAdminJadwal::listPoli();
 
     $listDokter = QueryAdminJadwal::listDokter();
+
+    $pengaturanJadwal = QueryAdminJadwal::pengaturanJadwal();
+    $slotHarian = QueryAdminJadwal::slotHarian(
+        $todayDb,
+        date('Y-m-d', strtotime($todayDb . ' +7 days'))
+    );
 
     $stmtStats = QueryAdminJadwal::stats([':tanggal' => $filterTanggal]);
     $allDaySchedules = $stmtStats->fetchAll();
@@ -418,8 +426,8 @@ foreach ($jadwalRows as $r) {
                             <i class="fas fa-info-circle"></i>
                         </div>
                         <div>
-                            <h5 class="text-sm font-bold text-gray-900 mb-1">Aturan kuota poli</h5>
-                            <p class="text-xs text-gray-500 leading-relaxed">Poli Gigi dan Konseling menggunakan sistem reservasi dengan batas kuota harian. Poli Umum melayani kunjungan langsung tanpa batas kuota.</p>
+                            <h5 class="text-sm font-bold text-gray-900 mb-1">Aturan jadwal poli</h5>
+                            <p class="text-xs text-gray-500 leading-relaxed">Admin menentukan jam mulai, jumlah slot, dan durasi per slot; jam selesai dihitung otomatis dan tidak boleh melewati jam tutup klinik (<?= e($pengaturanJadwal['jam_tutup']) ?>). Satu poli hanya boleh punya satu blok pada satu rentang waktu, dengan jeda minimal <?= e($pengaturanJadwal['jeda_antar_blok_menit']) ?> menit antar-blok. Poli Umum tetap melayani kunjungan langsung tanpa kuota.</p>
                         </div>
                     </div>
                     <div class="bg-white rounded-base p-5 border border-gray-200 flex items-start gap-3.5 shadow-sm">

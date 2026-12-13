@@ -68,13 +68,13 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 
 | # | File | Isi |
 |---|---|---|
-| 0 | `00_common.sql` | Extension btree_gist, fn_set_updated_at, fn_today, fn_status_efektif_jadwal |
+| 0 | `00_common.sql` | Extension btree_gist, fn_set_updated_at, fn_today, fn_jam_tutup, fn_jeda_antar_blok_menit, fn_status_efektif_jadwal |
 | 1 | `tables/01_users.sql` | users: akun login semua peran, email, status verifikasi email |
 | 2 | `tables/02_poli.sql` | poli: Umum, Gigi, Konseling |
 | 3 | `tables/03_pasien.sql` | pasien: data pasien civitas akademika |
 | 4 | `tables/04_admin.sql` | admin: profil admin |
 | 5 | `tables/05_dokter.sql` | dokter: profil dokter & psikolog |
-| 6 | `tables/06_jadwal.sql` | jadwal: jadwal praktik per tanggal |
+| 6 | `tables/06_jadwal.sql` | jadwal: satu baris = satu slot untuk poli reservasi, satu sesi untuk walk-in; exclusion poli & dokter |
 | 7 | `tables/07_jadwal_template.sql` | jadwal_template: template jadwal mingguan |
 | 8 | `tables/08_reservasi.sql` | reservasi: reservasi Gigi & Konseling |
 | 9 | `tables/09_antrean.sql` | antrean: antrean semua poli |
@@ -92,17 +92,17 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 | 21 | `features/01_autentikasi.sql` | Autentikasi: lockout login & konsistensi role akun |
 | 22 | `features/02_audit_log.sql` | Audit log perubahan data penting |
 | 23 | `features/03_notifikasi_admin.sql` | Helper notifikasi ke semua admin aktif |
-| 24 | `features/04_jadwal_validasi.sql` | Validasi jadwal, hitung status buka/penuh, sinkron saat kuota berubah |
+| 24 | `features/04_jadwal_validasi.sql` | Validasi slot jadwal (durasi 5-240 menit, jam tutup klinik), hitung status buka/penuh, sinkron saat kuota berubah |
 | 25 | `features/05_jadwal_ditutup.sql` | Jadwal ditutup: batalkan reservasi aktif + notifikasi pasien |
 | 26 | `features/06_jadwal_penugasan_dokter.sql` | Notifikasi ke dokter saat ditugaskan ke jadwal |
-| 27 | `features/07_jadwal_generate.sql` | Generate jadwal dari template mingguan |
-| 28 | `features/08_reservasi_validasi.sql` | Validasi kuota, publikasi, jendela hari ini..H+7, dan transisi status reservasi |
-| 29 | `features/09_reservasi_nomor_otomatis.sql` | Nomor reservasi otomatis + auto-konfirmasi bila dibuat di H-1 |
+| 27 | `features/07_jadwal_generate.sql` | Generate jadwal dari template mingguan & pembuatan blok slot (jumlah slot × durasi, cek jeda antar-blok) |
+| 28 | `features/08_reservasi_validasi.sql` | Validasi kuota, publikasi, jendela H+1..H+7 (baru) / H..H+7 (pindah), buffer slot, dan transisi status reservasi |
+| 29 | `features/09_reservasi_nomor_otomatis.sql` | Nomor reservasi otomatis + auto-konfirmasi bila jadwalnya H+1 |
 | 30 | `features/10_reservasi_sinkron_jadwal.sql` | Sinkron status jadwal (buka/penuh) saat reservasi berubah |
-| 31 | `features/11_reservasi_konfirmasi.sql` | Konfirmasi kehadiran pasien |
-| 32 | `features/12_reservasi_reschedule.sql` | Reschedule reservasi (maksimal 1x) |
+| 31 | `features/11_reservasi_konfirmasi.sql` | Konfirmasi kehadiran pasien; "tidak bisa hadir" bersifat final |
+| 32 | `features/12_reservasi_reschedule.sql` | Reschedule manual admin (maksimal 1x) & auto-reschedule saat check-in terlambat |
 | 33 | `features/13_antrean_nomor_otomatis.sql` | Nomor antrean otomatis per poli per hari |
-| 34 | `features/14_antrean_validasi.sql` | Validasi pembuatan antrean (termasuk jam layanan walk-in) + guard transisi status |
+| 34 | `features/14_antrean_validasi.sql` | Validasi pembuatan antrean (walk-in hari H & jam layanan; reservasi mengikuti slot) + guard transisi status |
 | 35 | `features/15_antrean_sinkron_reservasi.sql` | Status antrean -> status reservasi (hadir / tidak_hadir) |
 | 36 | `features/16_antrean_panggil.sql` | Panggil pasien berikutnya untuk satu dokter |
 | 37 | `features/17_pemeriksaan_validasi.sql` | Validasi pemeriksaan (antrean, dokter, data turunan) |
@@ -112,14 +112,14 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 | 41 | `features/21_stok_peringatan.sql` | Peringatan stok minimum & obat hampir kadaluarsa |
 | 42 | `features/22_permintaan_obat.sql` | Resep -> permintaan obat + notifikasi admin apotek |
 | 43 | `features/23_job_reservasi.sql` | Job: kirim konfirmasi H-1 & batalkan yang tidak konfirmasi |
-| 44 | `features/24_job_antrean.sql` | Job: generate antrean harian & tutup hari |
+| 44 | `features/24_job_antrean.sql` | Job: generate antrean (hanya poli non-reservasi) & tutup hari |
 | 45 | `features/25_job_scheduler.sql` | Pintu masuk scheduler (fn_job_pagi, fn_job_malam) |
-| 46 | `features/26_views_dashboard.sql` | View untuk dashboard & layar antrean |
+| 46 | `features/26_views_dashboard.sql` | View untuk dashboard, layar antrean, dan daftar slot reservasi H+1..H+7 |
 | 47 | `features/27_validasi_civitas.sql` | Validasi pasien apakah termasuk civitas akademika/tidak, termasuk registrasi dengan email |
 | 48 | `features/28_laporan_audit.sql` | Stored procedure laporan audit (filter tanggal, modul, aksi) |
-| 49 | `seeds/01_poli.sql` | Seed 3 poli (kuota contoh) |
+| 49 | `seeds/01_poli.sql` | Seed 3 poli (kuota harian & durasi slot) |
 | 50 | `seeds/02_data_civitas.sql` | Seed data civitas akademika untuk pencocokan registrasi |
-| 51 | `seeds/03_pengaturan_klinik.sql` | Seed identitas klinik untuk kop resep luar |
+| 51 | `seeds/03_pengaturan_klinik.sql` | Seed identitas klinik, jam tutup, dan jeda antar-blok |
 
 Aturan: semua `tables/` dijalankan sebelum `features/` (function SQL dan trigger butuh tabelnya), dan `seeds/` terakhir. Urutan di dalam `features/` sudah disusun menurut dependensi; fitur yang memanggil fitur lain mencantumkannya di baris `DEPEND`.
 

@@ -5,16 +5,22 @@
 -- DEPEND  : tables/08_reservasi, 09_antrean
 -- =====================================================================
 
--- C. Status antrean -> status reservasi (dipanggil = hadir, batal = tidak_hadir)
+-- C. Status antrean -> status reservasi (dipanggil = hadir, batal = tidak_hadir).
+--    Pembatalan antrean hanya menghanguskan reservasi bila antrean itu masih
+--    menunjuk jadwal reservasi saat ini. Saat auto-reschedule, antrean lama
+--    dibatalkan setelah reservasi pindah jadwal, sehingga reservasi baru
+--    tidak ikut dihanguskan.
 CREATE OR REPLACE FUNCTION fn_sinkron_reservasi_dari_antrean() RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.reservasi_id IS NOT NULL THEN
         IF NEW.status = 'diperiksa' THEN
             UPDATE reservasi SET status = 'hadir'
-             WHERE id = NEW.reservasi_id AND status = 'dikonfirmasi';
+             WHERE id = NEW.reservasi_id AND status = 'dikonfirmasi'
+               AND jadwal_id = NEW.jadwal_id;
         ELSIF NEW.status = 'batal' THEN
             UPDATE reservasi SET status = 'tidak_hadir'
-             WHERE id = NEW.reservasi_id AND status IN ('dikonfirmasi', 'hadir');
+             WHERE id = NEW.reservasi_id AND status IN ('dikonfirmasi', 'hadir')
+               AND jadwal_id = NEW.jadwal_id;
         END IF;
     END IF;
     RETURN NULL;

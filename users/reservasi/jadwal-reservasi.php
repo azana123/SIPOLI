@@ -15,7 +15,6 @@ $breadcrumbs = $breadcrumbs ?? [
 date_default_timezone_set('Asia/Jakarta');
 
 $today = new DateTime('today');
-$maxActiveDate = (clone $today)->modify('+6 days');
 
 $month = isset($_GET['m']) ? max(1, min(12, (int)$_GET['m'])) : (int)$today->format('n');
 $year  = isset($_GET['y']) ? (int)$_GET['y'] : (int)$today->format('Y');
@@ -56,11 +55,23 @@ foreach ($kalender as $hari => $status) {
     if ($status === 'penuh') $fullQuotaDate[] = (int) $hari;
 }
 
-// Jadwal pada tanggal terpilih (difilter per dokter bila datang dari kartu beranda).
+// Slot pada tanggal terpilih (difilter per dokter bila datang dari kartu beranda).
 $jadwalTanggal = $selectedDateStr !== ''
     ? QueryPasienJadwal::daftar($selectedDateStr, 0, $doctorId)
     : [];
-$jadwalTerpilih = $jadwalTanggal[0] ?? null;
+
+// Slot yang sudah dipilih lewat URL (mis. kembali dari halaman form).
+$jadwalTerpilih = null;
+foreach ($jadwalTanggal as $slot) {
+    if ((int) $slot['id'] === $scheduleId) {
+        $jadwalTerpilih = $slot;
+        break;
+    }
+}
+if ($jadwalTerpilih === null && $scheduleId > 0) {
+    // Slot tidak lagi tersedia: jangan diam-diam memilih slot lain.
+    $scheduleId = 0;
+}
 $kuotaTersedia = $jadwalTerpilih ? (int) $jadwalTerpilih['sisa_kuota'] : 0;
 
 $dokterProfil = $doctorId > 0 ? QueryPasienDokter::profil($doctorId) : null;
@@ -211,9 +222,13 @@ if ($apakahLogin) {
                                     $dotIndicator = "<div class='w-1.5 h-1.5 bg-red-600 rounded-full mt-1'></div>";
                                 }
 
+                                $dateHref = '?tanggal=' . urlencode($dateStr)
+                                    . '&m=' . $month . '&y=' . $year
+                                    . '&dokter_id=' . urlencode((string) $doctorId);
+
                                 echo "<div class='$wrapperClass'>";
                                 if ($status !== null && !$isFullQuota) {
-                                    echo "<button type='button' class='date-btn $textClass' data-date='$dateStr'>$dayFormatted</button>";
+                                    echo "<a href='$dateHref' class='date-btn $textClass' data-date='$dateStr'>$dayFormatted</a>";
                                 } else {
                                     echo "<span class='$textClass'>$dayFormatted</span>";
                                 }
@@ -244,9 +259,52 @@ if ($apakahLogin) {
                             </div>
                         </div>
 
-                        <form id="reservation-form" action="./form-reservasi.php" method="GET">
-                            <input type="hidden" name="dokter_id" value="<?= htmlspecialchars($doctorId) ?>">
-                            <input type="hidden" name="jadwal_id" id="input-jadwal" value="<?= (int) ($jadwalTerpilih['id'] ?? ($doctorId > 0 ? 0 : $scheduleId)) ?>">
+                        <!-- Pilih Jam / Slot -->
+                        <div class="mt-2 border-t border-gray-100 pt-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <h2 class="font-bold text-sm md:text-base text-gray-900">Pilih Jam</h2>
+                                <?php if ($selectedDateStr !== ''): ?>
+                                    <span class="text-xs text-gray-500"><?= e(FormatPasien::tanggalPendek($selectedDateStr)) ?></span>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if ($selectedDateStr === ''): ?>
+                                <p class="text-sm text-gray-500">Pilih tanggal terlebih dahulu.</p>
+                            <?php elseif (!$jadwalTanggal): ?>
+                                <p class="text-sm text-gray-500">Belum ada slot yang tersedia pada tanggal ini.</p>
+                            <?php else: ?>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    <?php foreach ($jadwalTanggal as $slot): ?>
+                                        <?php
+                                        $penuh       = (int) $slot['sisa_kuota'] <= 0;
+                                        $aktif       = $jadwalTerpilih !== null && (int) $slot['id'] === (int) $jadwalTerpilih['id'];
+                                        $kelasSlot   = $aktif
+                                            ? 'bg-primary text-white border-primary shadow-md'
+                                            : ($penuh
+                                                ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                                                : 'bg-white text-gray-800 border-gray-200 hover:border-primary hover:text-primary cursor-pointer');
+                                        ?>
+                                        <button type="button"
+                                            class="slot-btn rounded-xl border px-3 py-2.5 text-left transition-colors <?= $kelasSlot ?>"
+                                            data-jadwal-id="<?= (int) $slot['id'] ?>"
+                                            data-penuh="<?= $penuh ? '1' : '0' ?>"
+                                            <?= $penuh ? 'disabled' : '' ?>>
+                                            <span class="block text-sm font-bold"><?= e(FormatPasien::jam($slot['jam_mulai'])) ?></span>
+                                            <span class="block text-[11px] <?= $aktif ? 'text-white/80' : 'text-gray-500' ?>">
+                                                <?= e($slot['dokter'] ?? 'Dokter akan ditentukan') ?>
+                                            </span>
+                                            <?php if ($penuh): ?>
+                                                <span class="block text-[10px] font-semibold mt-0.5">Sudah terisi</span>
+                                            <?php endif; ?>
+                                        </button>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <form id="reservation-form" action="./form-reservasi.php" method="GET" class="mt-5">
+                            <input type="hidden" name="dokter_id" value="<?= htmlspecialchars((string) $doctorId) ?>">
+                            <input type="hidden" name="jadwal_id" id="input-jadwal" value="<?= $jadwalTerpilih ? (int) $jadwalTerpilih['id'] : 0 ?>">
                             <input type="hidden" name="tanggal" id="input-tanggal" value="<?= htmlspecialchars($selectedDateStr) ?>" required>
 
                             <button type="submit" id="submit-reservasi-btn"
@@ -263,48 +321,37 @@ if ($apakahLogin) {
     </div>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const dateButtons = document.querySelectorAll('.date-btn');
-            const inputTanggal = document.getElementById('input-tanggal');
+            const slotButtons = Array.from(document.querySelectorAll('.slot-btn'));
             const inputJadwal = document.getElementById('input-jadwal');
             const submitBtn = document.getElementById('submit-reservasi-btn');
             const reservationForm = document.getElementById('reservation-form');
+            const kelasAktif = ['bg-primary', 'text-white', 'border-primary', 'shadow-md'];
+            const kelasIdle = ['bg-white', 'text-gray-800', 'border-gray-200', 'hover:border-primary', 'hover:text-primary'];
 
-            // Set tombol aktif jika sudah ada tanggal terpilih dari URL
-            dateButtons.forEach(btn => {
-                if (btn.dataset.date === inputTanggal.value) {
-                    btn.classList.add('bg-primary', 'text-white', 'shadow-md');
-                    btn.classList.remove('text-gray-900', 'hover:bg-gray-100');
-                }
-            });
-
-            dateButtons.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    dateButtons.forEach(item => {
-                        item.classList.remove('bg-primary', 'text-white', 'shadow-md');
-                        item.classList.add('text-gray-900', 'hover:bg-gray-100');
-                    });
-
-                    btn.classList.remove('text-gray-900', 'hover:bg-gray-100');
-                    btn.classList.add('bg-primary', 'text-white', 'shadow-md');
-
-                    const chosenDate = btn.dataset.date;
-                    inputTanggal.value = chosenDate;
-                    // Biarkan form mencari jadwal yang cocok lewat dokter_id + tanggal.
-                    if (inputJadwal) {
-                        inputJadwal.value = '';
-                    }
-                    submitBtn.disabled = false;
-
-                    const currentUrl = new URL(window.location.href);
-                    currentUrl.searchParams.set('tanggal', chosenDate);
-                    window.history.replaceState({}, '', currentUrl);
+            function tandaiSlot(btn) {
+                slotButtons.forEach(item => {
+                    item.classList.remove(...kelasAktif);
+                    item.classList.add(...kelasIdle);
                 });
+                btn.classList.remove(...kelasIdle);
+                btn.classList.add(...kelasAktif);
+                inputJadwal.value = btn.dataset.jadwalId;
+                submitBtn.disabled = false;
+            }
+
+            slotButtons.forEach(btn => {
+                if (btn.disabled) return;
+                if (btn.dataset.jadwalId === inputJadwal.value) {
+                    btn.classList.remove(...kelasIdle);
+                    btn.classList.add(...kelasAktif);
+                }
+                btn.addEventListener('click', () => tandaiSlot(btn));
             });
 
             reservationForm.addEventListener('submit', (e) => {
-                if (!inputTanggal.value) {
+                if (!inputJadwal.value || inputJadwal.value === '0') {
                     e.preventDefault();
-                    alert('Silakan pilih tanggal pemeriksaan terlebih dahulu.');
+                    alert('Silakan pilih jam pemeriksaan terlebih dahulu.');
                 }
             });
         });

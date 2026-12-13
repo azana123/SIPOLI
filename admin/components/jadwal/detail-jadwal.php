@@ -121,8 +121,8 @@ $dSisaKuota   = $dKuotaMax !== null ? max(0, $dKuotaMax - $dTotalTerisi) : null;
                         <h5 class="text-sm font-bold text-gray-900 mb-1">Keterangan Layanan</h5>
                         <p class="text-sm text-gray-600 leading-relaxed">
                             <?php if ($dButuhRsv): ?>
-                                Jadwal pelayanan <?= e($dNamaPoli) ?> menggunakan sistem reservasi (H-7 s.d. H-1) dengan kuota maksimal <?= (int) $dKuotaMax ?> pasien.
-                                <?= $detailJadwal['durasi_menit'] ? 'Estimasi durasi pemeriksaan ' . (int) $detailJadwal['durasi_menit'] . ' menit per pasien.' : '' ?>
+                                Jadwal pelayanan <?= e($dNamaPoli) ?> memakai sistem reservasi per slot
+                                (pemesanan H+1 s.d. H+7). Setiap slot melayani 1 pasien<?= $detailJadwal['durasi_menit'] ? ', estimasi durasi pemeriksaan ' . (int) $detailJadwal['durasi_menit'] . ' menit' : '' ?>.
                             <?php else: ?>
                                 Jadwal pelayanan <?= e($dNamaPoli) ?> melayani pendaftaran langsung (walk-in) tanpa batas kuota harian.
                             <?php endif; ?>

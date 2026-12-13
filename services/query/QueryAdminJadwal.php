@@ -31,6 +31,51 @@ final class QueryAdminJadwal {
     ")->fetchAll();
     }
 
+    /** Jam tutup & jeda antar-blok dari pengaturan_klinik (dengan default). */
+    public static function pengaturanJadwal(): array {
+        $set = [
+            'jam_tutup' => '20:00',
+            'jeda_antar_blok_menit' => 30,
+        ];
+        $rows = db()->query("
+            SELECT kunci, nilai FROM pengaturan_klinik
+             WHERE kunci IN ('jam_tutup', 'jeda_antar_blok_menit')
+        ")->fetchAll();
+        foreach ($rows as $r) {
+            $nilai = trim((string) $r['nilai']);
+            if ($r['kunci'] === 'jam_tutup' && preg_match('/^\d{2}:\d{2}/', $nilai)) {
+                $set['jam_tutup'] = substr($nilai, 0, 5);
+            } elseif ($r['kunci'] === 'jeda_antar_blok_menit' && ctype_digit($nilai)) {
+                $set['jeda_antar_blok_menit'] = (int) $nilai;
+            }
+        }
+        return $set;
+    }
+
+    /**
+     * Info slot per poli per tanggal (jumlah slot & jam selesai blok terakhir)
+     * untuk petunjuk di form. Key: "poli_id|tanggal".
+     */
+    public static function slotHarian(string $awal, string $akhir): array {
+        $stmt = db()->prepare("
+            SELECT poli_id, tanggal::text AS tanggal, COUNT(*)::int AS jumlah,
+                   MAX(jam_selesai)::text AS selesai_terakhir
+              FROM jadwal
+             WHERE tanggal BETWEEN :awal AND :akhir
+               AND status <> 'tutup'
+             GROUP BY poli_id, tanggal
+        ");
+        $stmt->execute([':awal' => $awal, ':akhir' => $akhir]);
+        $peta = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $peta[$r['poli_id'] . '|' . $r['tanggal']] = [
+                'jumlah'  => (int) $r['jumlah'],
+                'selesai' => substr((string) $r['selesai_terakhir'], 0, 5),
+            ];
+        }
+        return $peta;
+    }
+
     public static function stats(array $params) {
         $statusEfektif = self::statusEfektifSql('j');
         $stmt = db()->prepare("
@@ -50,7 +95,8 @@ final class QueryAdminJadwal {
         $statusEfektif = self::statusEfektifSql('j');
         $stmt = db()->prepare("
             SELECT 
-                j.id, j.poli_id, p.nama AS nama_poli, p.butuh_reservasi, p.kuota_harian, p.durasi_menit,
+                j.id, j.poli_id, p.nama AS nama_poli, p.butuh_reservasi, p.kuota_harian,
+                (EXTRACT(EPOCH FROM (j.jam_selesai - j.jam_mulai)) / 60)::int AS durasi_menit,
                 j.dokter_id, d.nama AS nama_dokter, d.profesi,
                 j.tanggal, j.jam_mulai, j.jam_selesai, j.kuota, j.status, j.dipublikasi,
                 {$statusEfektif} AS status_efektif,

@@ -16,5 +16,5 @@ CREATE TABLE jadwal_template (
     kuota        SMALLINT    CHECK (kuota IS NULL OR kuota > 0),
     is_active    BOOLEAN     NOT NULL DEFAULT TRUE,
     CONSTRAINT chk_jt_jam CHECK (jam_selesai > jam_mulai),
-    CONSTRAINT uq_jt UNIQUE (poli_id, hari, jam_mulai)
+    CONSTRAINT uq_jt UNIQUE NULLS NOT DISTINCT (poli_id, hari, jam_mulai, dokter_id)
 );

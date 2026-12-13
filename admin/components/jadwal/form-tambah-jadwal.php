@@ -23,7 +23,7 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
             </div>
 
             <!-- Modal Body (Form) -->
-            <form id="form-tambah-jadwal" action="jadwal.php" method="POST" data-api-endpoint="/api/admin/jadwal.php" data-api-redirect="/admin/jadwal.php?tanggal=<?= urlencode($filterTanggal) ?>" data-today="<?= e($todayForm) ?>" data-max-date="<?= e($maxForm) ?>" class="p-5 space-y-5">
+            <form id="form-tambah-jadwal" action="jadwal.php" method="POST" data-api-endpoint="/api/admin/jadwal.php" data-api-redirect="/admin/jadwal.php?tanggal=<?= urlencode($filterTanggal) ?>" data-today="<?= e($todayForm) ?>" data-max-date="<?= e($maxForm) ?>" data-jam-tutup="<?= e($pengaturanJadwal['jam_tutup']) ?>" data-jeda="<?= (int) $pengaturanJadwal['jeda_antar_blok_menit'] ?>" data-slot-harian="<?= e(json_encode($slotHarian, JSON_UNESCAPED_UNICODE)) ?>" class="p-5 space-y-5">
                 <input type="hidden" name="action" value="create">
                 <input type="hidden" name="redirect_tanggal" value="<?= e($filterTanggal) ?>">
 
@@ -35,7 +35,8 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
                             <?php foreach ($listPoli as $p): ?>
                                 <option value="<?= (int) $p['id'] ?>"
                                         data-butuh-reservasi="<?= $p['butuh_reservasi'] ? '1' : '0' ?>"
-                                        data-kuota-default="<?= (int) ($p['kuota_harian'] ?? 0) ?>">
+                                        data-kuota-default="<?= (int) ($p['kuota_harian'] ?? 0) ?>"
+                                        data-durasi-menit="<?= (int) ($p['durasi_menit'] ?? 0) ?>">
                                     <?= e($p['nama']) ?>
                                 </option>
                             <?php endforeach; ?>
@@ -57,7 +58,7 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
                 <!-- Baris 2: Tanggal -->
                 <div>
                     <label for="add_tanggal" class="block mb-2 text-sm text-gray-500">Tanggal mulai *</label>
-                    <input type="date" id="add_tanggal" name="tanggal" value="<?= e($tanggalForm) ?>" min="<?= e($todayForm) ?>" max="<?= e($maxForm) ?>" onchange="syncJumlahHari()" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                    <input type="date" id="add_tanggal" name="tanggal" value="<?= e($tanggalForm) ?>" min="<?= e($todayForm) ?>" max="<?= e($maxForm) ?>" onchange="syncJumlahHari(); syncJamSelesai('add')" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
                 </div>
 
                 <!-- Baris 2b: Jumlah hari -->
@@ -85,44 +86,42 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label for="add_jam_mulai" class="block mb-2 text-sm text-gray-500">Jam mulai *</label>
-                        <input type="time" id="add_jam_mulai" name="jam_mulai" value="09:00" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                        <input type="time" id="add_jam_mulai" name="jam_mulai" value="09:00" onchange="syncJamSelesai('add')" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
                     </div>
                     <div>
                         <label for="add_jam_selesai" class="block mb-2 text-sm text-gray-500">Jam selesai *</label>
                         <input type="time" id="add_jam_selesai" name="jam_selesai" value="12:00" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                        <p class="mt-1 text-xs text-gray-400">Terisi otomatis untuk poli reservasi.</p>
                     </div>
                 </div>
 
-                <!-- Box Kuota Pasien -->
-                <div class="p-5 border border-primary bg-page rounded">
-                    <label class="block mb-4 text-sm font-bold text-primary-700">Kuota pasien per jadwal *</label>
-                    
-                    <!-- Stepper Input Kuota -->
-                    <div id="add_stepper_wrap" class="flex items-center gap-4 mb-4">
-                        <button type="button" onclick="ubahKuota('add', -1)" class="w-12 h-12 flex items-center justify-center bg-white border border-primary text-primary-600 rounded hover:bg-primary-50 transition-colors focus:ring-2 focus:ring-primary-300">
-                            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 2">
-                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h16"/>
-                            </svg>
-                        </button>
-                        
-                        <input type="hidden" id="add_kuota_input" name="kuota" value="10">
-                        <span id="add_kuota_display" class="text-2xl font-normal text-gray-900 w-10 text-center">10</span>
-                        
-                        <button type="button" onclick="ubahKuota('add', 1)" class="w-12 h-12 flex items-center justify-center bg-primary text-white rounded hover:bg-primary-700 transition-colors focus:ring-2 focus:ring-primary-300">
-                            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 18">
-                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 1v16M1 9h16"/>
-                            </svg>
-                        </button>
-                        
-                        <span id="add_kuota_hint" class="text-sm text-gray-500 ml-2">pasien</span>
+                <!-- Box Slot (poli reservasi) -->
+                <div id="add_slot_wrap" class="p-5 border border-primary bg-page rounded space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="add_jumlah_slot" class="block mb-2 text-sm text-gray-500">Jumlah slot (kuota) *</label>
+                            <input type="number" id="add_jumlah_slot" name="jumlah_slot" min="1" max="100" step="1" value="4" oninput="syncJamSelesai('add')" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                        </div>
+                        <div>
+                            <label for="add_durasi_menit" class="block mb-2 text-sm text-gray-500">Durasi per slot (menit) *</label>
+                            <input type="number" id="add_durasi_menit" name="durasi_menit" min="5" max="240" step="5" value="30" oninput="syncJamSelesai('add')" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                        </div>
                     </div>
 
-                    <!-- Checkbox Tanpa Batas -->
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input type="checkbox" id="add_tanpa_batas" name="tanpa_batas" onchange="toggleTanpaBatas('add')" class="w-5 h-5 bg-white border border-primary rounded text-primary-600 focus:ring-primary-500">
-                        <span class="ml-3 text-sm text-gray-600">Tanpa batas kuota (khusus Poli Umum / walk-in)</span>
-                    </label>
+                    <div class="p-4 rounded bg-white border border-primary-100">
+                        <p class="text-sm text-gray-700">
+                            Jam selesai otomatis:
+                            <span id="add_jam_selesai_display" class="font-bold text-primary-700">12:00 WIB</span>
+                        </p>
+                        <p id="add_slot_hint" class="mt-1 text-xs text-gray-500 leading-relaxed"></p>
+                    </div>
+
+                    <p id="add_harian_info" class="text-xs text-gray-500 leading-relaxed"></p>
                 </div>
+
+                <p id="add_walkin_note" class="hidden text-xs text-gray-500 leading-relaxed">
+                    Poli walk-in memakai jam mulai&ndash;jam selesai dan tidak memakai kuota. Pasien dilayani sesuai urutan kedatangan.
+                </p>
 
                 <!-- Publikasikan Jadwal -->
                 <div>
@@ -148,17 +147,44 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
 </div>
 
 <script>
-function syncFormJadwal(prefix, keepCurrentKuota = false) {
+function keMenit(jam) {
+    const m = /^(\d{2}):(\d{2})/.exec(String(jam || ''));
+    if (!m) return null;
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
+function keJam(menit) {
+    const h = Math.floor(menit / 60);
+    const m = menit % 60;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+
+function formJadwal(prefix) {
+    return document.getElementById(prefix === 'add' ? 'form-tambah-jadwal' : 'form-edit-jadwal');
+}
+
+function opsiPoliTerpilih(prefix) {
+    const select = document.getElementById(prefix + '_poli_id');
+    if (!select) return null;
+    return select.options[select.selectedIndex] || null;
+}
+
+function poliButuhReservasi(prefix) {
+    const opt = opsiPoliTerpilih(prefix);
+    return opt ? opt.getAttribute('data-butuh-reservasi') === '1' : false;
+}
+
+function jamTutupKlinik(prefix) {
+    const form = formJadwal(prefix);
+    return form && form.dataset.jamTutup ? form.dataset.jamTutup : '20:00';
+}
+
+function filterDokterPoli(prefix) {
     const poliSelect = document.getElementById(prefix + '_poli_id');
     const dokterSelect = document.getElementById(prefix + '_dokter_id');
     if (!poliSelect || !dokterSelect) return;
 
-    const selectedOpt = poliSelect.options[poliSelect.selectedIndex];
     const poliId = poliSelect.value;
-    const butuhReservasi = selectedOpt.getAttribute('data-butuh-reservasi') === '1';
-    const kuotaDefault = parseInt(selectedOpt.getAttribute('data-kuota-default') || '5', 10);
-
-    // Filter dokter sesuai poli_id
     Array.from(dokterSelect.options).forEach(opt => {
         if (opt.value === '') {
             opt.hidden = false;
@@ -170,48 +196,144 @@ function syncFormJadwal(prefix, keepCurrentKuota = false) {
             dokterSelect.value = '';
         }
     });
+}
 
-    const cbTanpaBatas = document.getElementById(prefix + '_tanpa_batas');
-    const kuotaInput = document.getElementById(prefix + '_kuota_input');
-    const kuotaDisplay = document.getElementById(prefix + '_kuota_display');
-    const kuotaHint = document.getElementById(prefix + '_kuota_hint');
+function updateDurasiEdit(prefix) {
+    if (prefix !== 'edit') return;
+    const info = document.getElementById('edit_durasi_slot');
+    if (!info) return;
 
-    if (!butuhReservasi) {
-        cbTanpaBatas.checked = true;
-        cbTanpaBatas.disabled = true;
-        kuotaHint.textContent = 'Poli walk-in tidak menggunakan kuota';
+    const mulai = keMenit(document.getElementById('edit_jam_mulai')?.value);
+    const selesai = keMenit(document.getElementById('edit_jam_selesai')?.value);
+    if (mulai === null || selesai === null) {
+        info.textContent = '';
+        return;
+    }
+
+    const durasi = selesai - mulai;
+    if (durasi > 0) {
+        info.className = 'text-xs text-gray-500';
+        info.textContent = 'Durasi slot: ' + durasi + ' menit. Kuota otomatis 1 pasien per slot.';
     } else {
-        cbTanpaBatas.checked = false;
-        cbTanpaBatas.disabled = true;
-        if (!keepCurrentKuota) {
-            kuotaInput.value = kuotaDefault;
-            kuotaDisplay.textContent = kuotaDefault;
+        info.className = 'text-xs font-medium text-red-600';
+        info.textContent = 'Jam selesai harus lebih lambat dari jam mulai.';
+    }
+}
+
+function updateHarianInfo(prefix, jumlah, durasi) {
+    const info = document.getElementById('add_harian_info');
+    const form = formJadwal(prefix);
+    if (!info || !form) return;
+
+    let peta = {};
+    try {
+        peta = JSON.parse(form.dataset.slotHarian || '{}');
+    } catch (e) {
+        peta = {};
+    }
+
+    const poliId = document.getElementById('add_poli_id')?.value || '';
+    const tanggal = document.getElementById('add_tanggal')?.value || '';
+    const rec = peta[poliId + '|' + tanggal];
+    const bagian = [];
+
+    if (rec) {
+        bagian.push('Total slot poli ini pada tanggal tersebut: ' + rec.jumlah + ' slot (termasuk blok yang sudah ada).');
+        bagian.push('Setelah ditambah: ' + (rec.jumlah + jumlah) + ' slot.');
+        const jeda = parseInt(form.dataset.jeda || '30', 10) || 0;
+        const selesai = keMenit(rec.selesai);
+        if (selesai !== null) {
+            bagian.push('Blok terakhir selesai ' + rec.selesai + ', jadi blok baru paling cepat mulai ' + keJam(selesai + jeda) + ' (jeda ' + jeda + ' menit).');
         }
-        kuotaHint.textContent = 'pasien (bawaan ' + kuotaDefault + ')';
-    }
-    toggleTanpaBatas(prefix);
-}
-
-function toggleTanpaBatas(prefix) {
-    const cbTanpaBatas = document.getElementById(prefix + '_tanpa_batas');
-    const stepperWrap = document.getElementById(prefix + '_stepper_wrap');
-    if (!cbTanpaBatas || !stepperWrap) return;
-
-    if (cbTanpaBatas.checked) {
-        stepperWrap.classList.add('opacity-40', 'pointer-events-none');
     } else {
-        stepperWrap.classList.remove('opacity-40', 'pointer-events-none');
+        bagian.push('Belum ada slot poli ini pada tanggal tersebut. Setelah ditambah: ' + jumlah + ' slot.');
     }
+
+    info.textContent = bagian.join(' ');
 }
 
-function ubahKuota(prefix, delta) {
-    const kuotaInput = document.getElementById(prefix + '_kuota_input');
-    const kuotaDisplay = document.getElementById(prefix + '_kuota_display');
-    let val = parseInt(kuotaInput.value || '1', 10) + delta;
-    if (val < 1) val = 1;
-    if (val > 100) val = 100;
-    kuotaInput.value = val;
-    kuotaDisplay.textContent = val;
+function syncJamSelesai(prefix) {
+    const butuh = poliButuhReservasi(prefix);
+    const mulaiInput = document.getElementById(prefix + '_jam_mulai');
+    const selesaiInput = document.getElementById(prefix + '_jam_selesai');
+    if (!mulaiInput || !selesaiInput) return;
+
+    if (prefix === 'add') {
+        const slotWrap = document.getElementById('add_slot_wrap');
+        const walkinNote = document.getElementById('add_walkin_note');
+        if (slotWrap) slotWrap.classList.toggle('hidden', !butuh);
+        if (walkinNote) walkinNote.classList.toggle('hidden', butuh);
+        selesaiInput.readOnly = butuh;
+        selesaiInput.classList.toggle('bg-gray-50', butuh);
+    }
+
+    if (!butuh) {
+        updateDurasiEdit(prefix);
+        return;
+    }
+
+    if (prefix !== 'add') {
+        updateDurasiEdit(prefix);
+        return;
+    }
+
+    const jumlahInput = document.getElementById('add_jumlah_slot');
+    const durasiInput = document.getElementById('add_durasi_menit');
+    const display = document.getElementById('add_jam_selesai_display');
+    const hint = document.getElementById('add_slot_hint');
+    const jumlah = Math.max(1, parseInt(jumlahInput?.value || '1', 10) || 1);
+    const durasi = Math.max(5, parseInt(durasiInput?.value || '30', 10) || 30);
+    const mulai = keMenit(mulaiInput.value);
+    const tutup = keMenit(jamTutupKlinik(prefix));
+
+    if (mulai === null) return;
+
+    const selesai = mulai + jumlah * durasi;
+    if (selesai > 24 * 60) {
+        selesaiInput.value = '';
+        if (display) display.textContent = 'melewati tengah malam';
+        if (hint) {
+            hint.className = 'mt-1 text-xs font-medium text-red-600 leading-relaxed';
+            hint.textContent = 'Jumlah slot × durasi terlalu panjang. Kurangi jumlah slot atau durasi.';
+        }
+        return;
+    }
+
+    const teksSelesai = keJam(selesai);
+    selesaiInput.value = teksSelesai;
+    if (display) display.textContent = teksSelesai + ' WIB';
+
+    if (hint) {
+        const lewat = tutup !== null && selesai > tutup;
+        hint.className = 'mt-1 text-xs leading-relaxed ' + (lewat ? 'font-medium text-red-600' : 'text-gray-500');
+        if (lewat) {
+            hint.textContent = 'Jam selesai melewati jam tutup klinik (' + jamTutupKlinik(prefix) + '). Kurangi jumlah slot atau durasi.';
+        } else {
+            const maksSlot = tutup !== null ? Math.floor((tutup - mulai) / durasi) : 0;
+            hint.textContent = 'Jam tutup klinik ' + jamTutupKlinik(prefix) + '. Dari jam mulai ini maksimal ' + maksSlot + ' slot.';
+        }
+    }
+
+    updateHarianInfo(prefix, jumlah, durasi);
+}
+
+function syncFormJadwal(prefix, keepCurrent) {
+    const opt = opsiPoliTerpilih(prefix);
+    if (!opt) return;
+
+    filterDokterPoli(prefix);
+
+    if (prefix === 'add' && !keepCurrent) {
+        const durasiInput = document.getElementById('add_durasi_menit');
+        const jumlahInput = document.getElementById('add_jumlah_slot');
+        const durasiDefault = parseInt(opt.getAttribute('data-durasi-menit') || '0', 10);
+        const jumlahDefault = parseInt(opt.getAttribute('data-kuota-default') || '0', 10);
+
+        if (durasiInput && durasiDefault >= 5) durasiInput.value = durasiDefault;
+        if (jumlahInput) jumlahInput.value = jumlahDefault > 0 ? jumlahDefault : 4;
+    }
+
+    syncJamSelesai(prefix);
 }
 
 function batasHariJadwal() {

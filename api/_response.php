@@ -40,6 +40,19 @@ function api_exception_payload(Throwable $e): array {
             ]];
         }
 
+        if ($sqlState === '23P01') {
+            $pesan = match (true) {
+                str_contains($mentah, 'ex_jadwal_poli_bentrok')   => 'Poli ini sudah punya blok jadwal pada rentang waktu tersebut.',
+                str_contains($mentah, 'ex_jadwal_dokter_bentrok') => 'Dokter sudah memiliki jadwal lain yang waktunya beririsan.',
+                default => 'Jadwal bertabrakan dengan data yang sudah ada.',
+            };
+            return [409, [
+                'success' => false,
+                'message' => $pesan,
+                'errors'  => [],
+            ]];
+        }
+
         if ($sqlState === '23505') {
             return [409, [
                 'success' => false,

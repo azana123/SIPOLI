@@ -6,8 +6,7 @@ $eDokterId    = (int) ($editJadwal['dokter_id'] ?? 0);
 $eTanggal     = $editJadwal['tanggal'] ?? $filterTanggal;
 $eJamMulai    = !empty($editJadwal['jam_mulai']) ? substr($editJadwal['jam_mulai'], 0, 5) : '09:00';
 $eJamSelesai  = !empty($editJadwal['jam_selesai']) ? substr($editJadwal['jam_selesai'], 0, 5) : '12:00';
-$eKuota       = isset($editJadwal['kuota']) && $editJadwal['kuota'] !== null ? (int) $editJadwal['kuota'] : 5;
-$eTanpaBatas  = ($editJadwal && $editJadwal['kuota'] === null);
+$eButuhRsv    = !empty($editJadwal['butuh_reservasi']);
 $eStatus        = $editJadwal['status'] ?? 'buka';
 $eStatusEfektif = $editJadwal['status_efektif'] ?? $eStatus;
 $isSelesai      = ($eStatusEfektif === 'selesai');
@@ -34,7 +33,7 @@ $eDipublikasi   = !empty($editJadwal['dipublikasi']);
 
             <?php if ($editJadwal): ?>
                 <!-- Modal Body (Form Update) -->
-                <form action="jadwal.php" method="POST" data-api-endpoint="/api/admin/jadwal.php" data-api-redirect="/admin/jadwal.php?tanggal=<?= urlencode($filterTanggal) ?>" class="p-5 space-y-5">
+                <form id="form-edit-jadwal" action="jadwal.php" method="POST" data-api-endpoint="/api/admin/jadwal.php" data-api-redirect="/admin/jadwal.php?tanggal=<?= urlencode($filterTanggal) ?>" data-jam-tutup="<?= e($pengaturanJadwal['jam_tutup']) ?>" data-jeda="<?= (int) $pengaturanJadwal['jeda_antar_blok_menit'] ?>" class="p-5 space-y-5">
                     <input type="hidden" name="action" value="update">
                     <input type="hidden" name="id" value="<?= $eId ?>">
                     <input type="hidden" name="redirect_tanggal" value="<?= e($filterTanggal) ?>">
@@ -48,6 +47,7 @@ $eDipublikasi   = !empty($editJadwal['dipublikasi']);
                                     <option value="<?= (int) $p['id'] ?>"
                                             data-butuh-reservasi="<?= $p['butuh_reservasi'] ? '1' : '0' ?>"
                                             data-kuota-default="<?= (int) ($p['kuota_harian'] ?? 0) ?>"
+                                            data-durasi-menit="<?= (int) ($p['durasi_menit'] ?? 0) ?>"
                                             <?= $ePoliId === (int) $p['id'] ? 'selected' : '' ?>>
                                         <?= e($p['nama']) ?>
                                     </option>
@@ -79,41 +79,27 @@ $eDipublikasi   = !empty($editJadwal['dipublikasi']);
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label for="edit_jam_mulai" class="block mb-2 text-sm text-gray-500">Jam mulai *</label>
-                            <input type="time" id="edit_jam_mulai" name="jam_mulai" value="<?= e($eJamMulai) ?>" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                            <input type="time" id="edit_jam_mulai" name="jam_mulai" value="<?= e($eJamMulai) ?>" onchange="syncJamSelesai('edit')" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
                         </div>
                         <div>
                             <label for="edit_jam_selesai" class="block mb-2 text-sm text-gray-500">Jam selesai *</label>
-                            <input type="time" id="edit_jam_selesai" name="jam_selesai" value="<?= e($eJamSelesai) ?>" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
+                            <input type="time" id="edit_jam_selesai" name="jam_selesai" value="<?= e($eJamSelesai) ?>" onchange="syncJamSelesai('edit')" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
                         </div>
                     </div>
 
-                    <!-- Box Kuota Pasien -->
+                    <!-- Info Slot -->
                     <div class="p-5 border border-primary bg-page rounded">
-                        <label class="block mb-4 text-sm font-bold text-primary-700">Kuota pasien per jadwal *</label>
-                        
-                        <div id="edit_stepper_wrap" class="flex items-center gap-4 mb-4">
-                            <button type="button" onclick="ubahKuota('edit', -1)" class="w-12 h-12 flex items-center justify-center bg-white border border-primary text-primary-600 rounded hover:bg-primary-50 transition-colors focus:ring-2 focus:ring-primary-300">
-                                <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 2">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h16"/>
-                                </svg>
-                            </button>
-                            
-                            <input type="hidden" id="edit_kuota_input" name="kuota" value="<?= $eKuota ?>">
-                            <span id="edit_kuota_display" class="text-2xl font-normal text-gray-900 w-10 text-center"><?= $eKuota ?></span>
-                            
-                            <button type="button" onclick="ubahKuota('edit', 1)" class="w-12 h-12 flex items-center justify-center bg-primary text-white rounded hover:bg-primary-700 transition-colors focus:ring-2 focus:ring-primary-300">
-                                <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 18">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 1v16M1 9h16"/>
-                                </svg>
-                            </button>
-                            
-                            <span id="edit_kuota_hint" class="text-sm text-gray-500 ml-2">pasien</span>
-                        </div>
-
-                        <label class="inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="edit_tanpa_batas" name="tanpa_batas" <?= $eTanpaBatas ? 'checked' : '' ?> onchange="toggleTanpaBatas('edit')" class="w-5 h-5 bg-white border border-primary rounded text-primary-600 focus:ring-primary-500">
-                            <span class="ml-3 text-sm text-gray-600">Tanpa batas kuota (khusus Poli Umum / walk-in)</span>
-                        </label>
+                        <label class="block mb-2 text-sm font-bold text-primary-700">Penanganan per slot</label>
+                        <?php if ($eButuhRsv): ?>
+                            <p class="text-sm text-gray-700">Satu baris jadwal mewakili satu slot dengan kuota 1 pasien.</p>
+                            <p id="edit_durasi_slot" class="mt-1 text-xs text-gray-500"></p>
+                        <?php else: ?>
+                            <p class="text-sm text-gray-700">Poli walk-in: satu baris jadwal adalah satu sesi layanan tanpa kuota.</p>
+                        <?php endif; ?>
+                        <p class="mt-2 text-xs text-gray-500 leading-relaxed">
+                            Jam selesai tidak boleh melewati jam tutup klinik (<?= e($pengaturanJadwal['jam_tutup']) ?>).
+                            Mengubah jam satu slot tidak memakai jeda antar-blok, tetapi tetap tidak boleh tumpang tindih.
+                        </p>
                     </div>
 
                     <!-- Status Jadwal & Publikasi -->

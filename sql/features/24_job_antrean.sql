@@ -2,10 +2,14 @@
 -- FITUR   : Job: generate antrean harian & tutup hari
 -- URUTAN  : features/24
 -- ISI     : fn_generate_antrean_harian, fn_tutup_hari
--- DEPEND  : tables/08_reservasi, 09_antrean; features/14_antrean_validasi
+-- DEPEND  : tables/08_reservasi, 09_antrean, 02_poli; features/14_antrean_validasi
 -- =====================================================================
 
--- C. Buat antrean hari H dari reservasi terkonfirmasi, urut jam jadwal lalu waktu booking
+-- C. Antrean poli reservasi TIDAK lagi dibuat pagi hari. Slot Gigi/Konseling
+--    memakai jam pasti, sehingga antrean dibuat saat admin melakukan check-in
+--    (lihat fn_auto_reschedule_reservasi + ReservasiService::checkin).
+--    Fungsi dipertahankan untuk kompatibilitas scheduler; hanya menyentuh
+--    poli yang tidak butuh reservasi (praktis tidak ada reservasi di sana).
 CREATE OR REPLACE FUNCTION fn_generate_antrean_harian(p_tanggal DATE DEFAULT fn_today())
 RETURNS INT AS $$
 DECLARE
@@ -15,9 +19,11 @@ BEGIN
     SELECT j.tanggal, 0, r.pasien_id, j.poli_id, j.id, r.id, NULL
       FROM reservasi r
       JOIN jadwal j ON j.id = r.jadwal_id
+      JOIN poli p   ON p.id = j.poli_id
      WHERE j.tanggal = p_tanggal
        AND r.status = 'dikonfirmasi'
-       AND NOT EXISTS (SELECT 1 FROM antrean a WHERE a.reservasi_id = r.id)
+       AND NOT p.butuh_reservasi
+       AND NOT EXISTS (SELECT 1 FROM antrean a WHERE a.reservasi_id = r.id AND a.status <> 'batal')
      ORDER BY j.jam_mulai, r.created_at;
     GET DIAGNOSTICS v_n = ROW_COUNT;
     RETURN v_n;

@@ -9,6 +9,8 @@
 --    (trigger BEFORE dieksekusi urut abjad).
 --    Walk-in hanya boleh dibuat pada hari H, dalam jam layanan jadwal,
 --    dan jadwal tidak boleh berstatus tutup.
+--    Reservasi: antrean dibuat saat check-in, sehingga slot yang sudah
+--    berakhir tidak boleh dibuatkan antrean.
 CREATE OR REPLACE FUNCTION fn_validasi_antrean() RETURNS TRIGGER AS $$
 DECLARE
     v_butuh     BOOLEAN;
@@ -53,7 +55,8 @@ BEGIN
         -- Tanggal selalu mengikuti jadwal, bukan input pemanggil.
         NEW.tanggal := jv.tanggal;
     ELSE
-        SELECT r.pasien_id, r.status, j.id AS jadwal_id, j.poli_id, j.tanggal
+        SELECT r.pasien_id, r.status, j.id AS jadwal_id, j.poli_id, j.tanggal,
+               j.jam_mulai, j.jam_selesai
           INTO rv
           FROM reservasi r
           JOIN jadwal j ON j.id = r.jadwal_id
@@ -67,6 +70,9 @@ BEGIN
         END IF;
         IF rv.tanggal <> fn_today() THEN
             RAISE EXCEPTION 'Antrean hanya dapat dibuat pada hari H reservasi (%)', rv.tanggal;
+        END IF;
+        IF v_sekarang >= rv.jam_selesai THEN
+            RAISE EXCEPTION 'Slot reservasi (% - %) sudah berakhir', rv.jam_mulai, rv.jam_selesai;
         END IF;
         -- data diturunkan dari reservasi agar selalu konsisten
         NEW.pasien_id := rv.pasien_id;

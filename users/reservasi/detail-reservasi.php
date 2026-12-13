@@ -30,7 +30,6 @@ $jamText        = $detail['jam'] ?? '-';
 $keluhanText    = $detail['keluhan'] ?? '-';
 $statusText     = $detail['status_label'] ?? '-';
 $bisaKonfirmasi = $detail !== null && in_array($detail['status'], ['menunggu', 'dikonfirmasi'], true);
-$bisaReschedule = $bisaKonfirmasi && (int) ($detail['reschedule_count'] ?? 0) < 1;
 
 $apakahLogin = isset($_SESSION['user_id'], $_SESSION['role']);
 $namaPasien  = null;
@@ -150,7 +149,8 @@ if ($apakahLogin) {
                     <div class="bg-white border-2 border-default rounded-base p-5">
                         <h3 class="font-bold text-gray-900 mb-2">Konfirmasi Kehadiran</h3>
                         <p class="text-[13px] text-gray-500 mb-5 leading-relaxed">
-                            Konfirmasi kehadiran, reservasi bisa ditandai tidak hadir.
+                            Konfirmasi kehadiran Anda. Jika berhalangan, tandai tidak bisa hadir
+                            agar slot dapat dipakai pasien lain.
                         </p>
 
                         <div class="flex flex-col gap-3">
@@ -162,13 +162,6 @@ if ($apakahLogin) {
                             <button type="button" <?= $bisaKonfirmasi ? '' : 'disabled' ?> data-modal-target="modal-ketidakhadiran" data-modal-toggle="modal-ketidakhadiran" class="w-full py-2.5 bg-white border border-primary text-primary cursor-pointer disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed hover:bg-primary disabled:hover:bg-white hover:text-white text-sm font-semibold rounded-full transition-colors duration-300">
                                 Tidak bisa hadir
                             </button>
-                            <!-- Button: Ubah Jadwal -->
-                            <button type="button" <?= $bisaReschedule ? '' : 'disabled' ?> onclick="window.location.href='../jadwal-pemeriksaan.php?reservasi_id=<?= $reservasiId ?>'" class="w-full py-2.5 bg-white border border-primary text-primary cursor-pointer disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed hover:bg-primary disabled:hover:bg-white hover:text-white text-sm font-semibold rounded-full transition-colors duration-300">
-                                Ubah Jadwal
-                            </button>
-                            <?php if ($detail !== null && (int) ($detail['reschedule_count'] ?? 0) >= 1): ?>
-                                <p class="text-xs text-gray-500 text-center">Reschedule hanya dapat dilakukan 1 kali.</p>
-                            <?php endif; ?>
                         </div>
                     </div>
 
@@ -194,7 +187,7 @@ if ($apakahLogin) {
         const btnKirimTidakHadir = document.getElementById('btn-kirim-ketidakhadiran');
         if (btnKirimTidakHadir) {
             btnKirimTidakHadir.addEventListener('click', async function() {
-                const textarea = document.getElementById('alasan_reschedule');
+                const textarea = document.getElementById('alasan_tidak_hadir');
                 const alasan = textarea ? textarea.value.trim() : '';
                 const payload = {
                     action: 'konfirmasi',

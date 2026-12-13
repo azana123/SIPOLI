@@ -167,13 +167,13 @@ Untuk Neon, cukup isi `DB_HOST` dengan alamat pooler dan `DB_SSLMODE=require`. J
 
 **Verifikasi email dan reset password.** Setelah registrasi, SIPOLI mengirim tautan verifikasi 24 jam lewat PHPMailer/SMTP. Verifikasi bersifat informatif: akun yang belum terverifikasi tetap bisa login, dan banner pengingat di halaman akun menyediakan tombol kirim ulang (dibatasi sekali per 5 menit). Email dokter/admin yang dibuat lewat datamaster juga dikirimi tautan verifikasi; mengubah email akan mereset status verifikasi. Halaman `auth/forgot-password.php` mengirim tautan reset 60 menit, dan password baru hanya dibuat di `auth/reset-password.php` — password tidak pernah dikirim lewat email. Token disimpan sebagai hash SHA-256 di `user_tokens`, sekali pakai, dan permintaan baru membatalkan token lama.
 
-**Admin.** Mengelola datamaster (pasien, tenaga layanan, poli, admin), membuat dan mempublikasikan jadwal (termasuk beberapa hari berturut-turut sekaligus), memantau reservasi, melakukan check-in, mencatat respons konfirmasi H-1, mengelola obat dan resep, mengirim pengumuman, serta melihat dan mencetak log audit dengan label yang mudah dibaca.
+**Admin.** Mengelola datamaster (pasien, tenaga layanan, poli, admin), membuat dan mempublikasikan jadwal (termasuk beberapa hari berturut-turut sekaligus), memantau reservasi, melakukan check-in, mencatat respons konfirmasi H-1, mengelola obat dan resep, mengirim pengumuman, serta melihat dan mencetak log audit dengan label yang mudah dibaca. Saat membuat jadwal poli reservasi, admin mengisi jam mulai, jumlah slot, dan durasi per slot; jam selesai dihitung otomatis dan dibatasi jam tutup klinik.
 
-**Pasien.** Melihat jadwal, membuat reservasi, mengubah jadwal (maksimal sekali), membatalkan reservasi, mengonfirmasi kehadiran, dan melihat notifikasi.
+**Pasien.** Melihat jadwal, memilih jam/slot pemeriksaan, membuat reservasi, membatalkan reservasi, mengonfirmasi kehadiran, dan melihat notifikasi. Reservasi baru hanya untuk H+1 sampai H+7. Pembatalan oleh pasien bersifat final; untuk datang di waktu lain pasien membuat reservasi baru.
 
 **Kunjungan langsung (walk-in).** Untuk poli umum, admin dapat mendaftarkan pasien yang belum memiliki akun lewat form pasien offline. Pendaftaran hanya dapat dilakukan pada hari H dan di dalam jam layanan jadwal yang sedang berlangsung; jadwal yang sudah tutup tidak dapat dipakai. Data pasien dibuat lebih dulu tanpa `user_id`, lalu langsung dibuatkan antrean. Saat pasien melakukan registrasi, `fn_registrasi_pasien()` mencocokkan NIM/NIP dan tanggal lahir dengan data civitas, lalu menautkan akun baru ke data pasien yang sudah ada. Seluruh riwayat antrean dan pemeriksaan otomatis melekat.
 
-**Hari pelayanan.** Job pagi membatalkan reservasi yang tidak dikonfirmasi, membuat antrean dari reservasi terkonfirmasi, mengirim pengingat H-1, dan memeriksa obat kadaluarsa. Job malam menutup hari. Dokter mencatat hasil pemeriksaan pada antrean dengan status draf atau selesai.
+**Hari pelayanan.** Job pagi membatalkan reservasi yang tidak dikonfirmasi, mengirim pengingat H-1, dan memeriksa obat kadaluarsa. Untuk poli reservasi (Gigi & Konseling), antrean dibuat saat admin melakukan check-in agar urutan sesuai kedatangan. Job malam menutup hari. Dokter mencatat hasil pemeriksaan pada antrean dengan status draf atau selesai.
 
 ## API
 
@@ -209,7 +209,7 @@ await fetch('/api/pasien/reservasi.php', {
 | `api/csrf.php` | GET | Ambil token CSRF | semua |
 | `api/pasien/jadwal.php` | GET | Daftar jadwal & kalender | publik |
 | `api/pasien/ringkasan.php` | GET | Ringkasan beranda | pasien |
-| `api/pasien/reservasi.php` | GET, POST | `create`, `konfirmasi`, `batal`, `reschedule` | pasien |
+| `api/pasien/reservasi.php` | GET, POST | `create`, `konfirmasi`, `batal` | pasien |
 | `api/pasien/notifikasi.php` | GET, POST | Tandai notifikasi dibaca | pasien |
 | `api/admin/datamaster.php` | POST | `save_pasien`, `save_dokter`, `save_poli`, `save_admin`, `toggle_active` | admin |
 | `api/admin/jadwal.php` | POST | `create`, `update`, `soft_delete` | admin |
@@ -268,7 +268,7 @@ Penjadwalnya berada di `.github/workflows/cron.yml`, bukan di dalam container. C
 Job pagi, secara berurutan:
 
 1. `fn_batalkan_tidak_konfirmasi()` — reservasi hari ini yang tidak dijawab dibatalkan dan pasien diberi notifikasi.
-2. `fn_generate_antrean_harian()` — antrean hari H dibuat dari reservasi terkonfirmasi dengan nomor otomatis.
+2. `fn_generate_antrean_harian()` — antrean otomatis hanya untuk poli non-reservasi. Antrean poli Gigi/Konseling dibuat saat check-in agar mengikuti kedatangan aktual.
 3. `fn_kirim_konfirmasi_h1()` — pengingat konfirmasi jadwal besok masuk ke inbox pasien.
 4. `fn_cek_obat_kadaluarsa()` — peringatan obat kadaluarsa/hampir kadaluarsa dikirim ke admin.
 
@@ -382,9 +382,12 @@ Konsekuensi free tier yang perlu diingat:
 
 ## Aturan database
 
-- Reservasi hanya untuk H-7 s.d. H-1, jadwal harus dipublikasikan, kuota dicek dengan lock.
-- Satu pasien hanya satu reservasi aktif per jadwal; reschedule maksimal sekali.
-- Antrean walk-in hanya dapat dibuat pada hari H, di dalam jam layanan jadwal, dan jadwal tidak boleh berstatus tutup.
+- Reservasi baru hanya untuk H+1 sampai H+7 dan hanya pada jadwal yang dipublikasikan. Untuk Gigi & Konseling, satu baris `jadwal` adalah satu slot dengan kuota 1 pasien. Admin menentukan jam mulai, jumlah slot, dan durasi per slot (5-240 menit, kelipatan 5); jam selesai dihitung dari `jam_mulai + jumlah_slot × durasi` dan tidak boleh melewati `pengaturan_klinik('jam_tutup')` (default 20:00). `poli.kuota_harian` dan `poli.durasi_menit` hanya menjadi nilai awal form, bukan batas yang memotong slot.
+- Pada poli yang sama dan tanggal yang sama, hanya boleh ada satu blok jadwal pada satu rentang waktu, berapa pun dokternya. Antar-poli boleh tumpang tindih karena ruang periksa berbeda. Blok berikutnya pada poli yang sama harus berjarak minimal `pengaturan_klinik('jeda_antar_blok_menit')` (default 30 menit) dari blok sebelumnya. Slot di dalam satu blok tetap berurutan tanpa jeda.
+- Dokter yang sama tidak boleh punya dua jadwal yang waktunya beririsan, meskipun pada poli berbeda.
+- Reschedule manual oleh admin maksimal sekali. Pasien yang check-in terlambat lebih dari 30 menit dipindahkan otomatis sekali ke slot kosong paling awal pada poli yang sama; bila tetap terlambat atau tidak ada slot, reservasi menjadi `tidak_hadir`.
+- Pembatalan oleh pasien bersifat final dan tidak direschedule. Antrean aktif ikut dibatalkan dan admin menerima notifikasi.
+- Antrean walk-in hanya dapat dibuat pada hari H, di dalam jam layanan jadwal, dan jadwal tidak boleh berstatus tutup. Antrean poli reservasi dibuat saat check-in admin.
 - Jadwal yang sudah melewati jam selesai otomatis ditampilkan sebagai Selesai, tidak dihitung sebagai jadwal aktif, dan baru aktif kembali bila tanggal/jamnya diubah ke waktu yang akan datang. Status tersimpan tetap `buka/penuh/tutup`; `selesai` adalah status efektif yang dihitung `fn_status_efektif_jadwal()`, sehingga tidak memicu pembatalan reservasi seperti penutupan manual.
 - Nomor reservasi dan antrean dibuat otomatis.
 - Status antrean dan reservasi saling sinkron.
@@ -392,7 +395,7 @@ Konsekuensi free tier yang perlu diingat:
 - Login gagal lima kali mengunci akun selama 15 menit.
 - Email unik tanpa membedakan huruf besar/kecil. Akun lama tanpa email tetap boleh ada; pasien yang mendaftar sendiri serta dokter/admin baru wajib memiliki email.
 - Token verifikasi email berlaku 24 jam dan token reset password 60 menit. Keduanya sekali pakai.
-- Job pagi membatalkan reservasi yang tidak dikonfirmasi, membuat antrean, dan mengirim pengingat.
+- Job pagi membatalkan reservasi yang tidak dikonfirmasi, mengirim pengingat H-1, dan memeriksa obat kadaluarsa.
 
 ## Troubleshooting
 

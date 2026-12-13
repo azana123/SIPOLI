@@ -5,9 +5,14 @@
 -- DEPEND  : semua tabel utama; fn_today
 -- =====================================================================
 
--- Jadwal yang bisa dipilih pasien di form reservasi
+-- Slot jadwal yang bisa dipilih pasien. Reservasi baru hanya H+1..H+7,
+-- jadi slot hari ini tidak ditawarkan untuk pemesanan baru. Satu baris
+-- jadwal = satu slot (kuota 1). Durasi diambil dari baris slot itu sendiri,
+-- bukan dari poli.durasi_menit, karena admin boleh memilih durasi lain.
 CREATE OR REPLACE VIEW v_jadwal_tersedia AS
-SELECT j.id, j.poli_id, p.nama AS poli, j.dokter_id, d.nama AS dokter,
+SELECT j.id, j.poli_id, p.nama AS poli,
+       (EXTRACT(EPOCH FROM (j.jam_selesai - j.jam_mulai)) / 60)::int AS durasi_menit,
+       j.dokter_id, d.nama AS dokter,
        j.tanggal, j.jam_mulai, j.jam_selesai, j.kuota,
        j.kuota - COUNT(r.id) AS sisa_kuota,
        fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) AS status_efektif
@@ -17,12 +22,7 @@ SELECT j.id, j.poli_id, p.nama AS poli, j.dokter_id, d.nama AS dokter,
   LEFT JOIN reservasi r ON r.jadwal_id = j.id AND r.status <> 'dibatalkan'
  WHERE p.butuh_reservasi AND j.dipublikasi
    AND fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) = 'buka'
-   AND j.tanggal BETWEEN fn_today() AND fn_today() + 7
-   AND (
-          j.tanggal > fn_today()
-          OR (j.tanggal = fn_today()
-              AND j.jam_mulai > (NOW() AT TIME ZONE 'Asia/Jakarta')::time)
-        )
+   AND j.tanggal BETWEEN fn_today() + 1 AND fn_today() + 7
  GROUP BY j.id, p.nama, d.nama;
 
 -- Layar antrean & dashboard admin/dokter

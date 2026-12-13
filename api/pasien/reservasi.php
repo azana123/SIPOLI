@@ -17,22 +17,18 @@ if (strtoupper($_SERVER['REQUEST_METHOD']) === 'GET') {
 api_write_guard();
 
 $in    = api_input();
-$aksi  = api_action($in, ['create', 'konfirmasi', 'batal', 'reschedule']);
+$aksi  = api_action($in, ['create', 'konfirmasi', 'batal']);
 
 $hasil = match ($aksi) {
     'create'      => ReservasiService::buat($in),
     'konfirmasi'  => ReservasiService::konfirmasi($in),
     'batal'       => ReservasiService::batalPasien($in),
-    'reschedule'  => ReservasiService::reschedulePasien($in),
 };
 
 $pesan = match ($aksi) {
     'create'      => 'Reservasi berhasil dibuat.',
-    'konfirmasi'  => $hasil['hasil'] === 'perlu_reschedule'
-        ? 'Reservasi perlu dijadwalkan ulang.'
-        : 'Konfirmasi kehadiran berhasil dicatat.',
+    'konfirmasi'  => 'Konfirmasi kehadiran berhasil dicatat.',
     'batal'       => 'Reservasi berhasil dibatalkan.',
-    'reschedule'  => 'Jadwal reservasi berhasil diubah.',
 };
 
 api_success($hasil, $pesan);

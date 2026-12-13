@@ -11,5 +11,7 @@ INSERT INTO pengaturan_klinik (kunci, nilai, keterangan) VALUES
     ('telepon_klinik', '(0341) 404424',                                               'Nomor telepon pada kop resep'),
     ('email_klinik',   'klinik@polinema.ac.id',                                       'Email pada kop resep'),
     ('kota_klinik',    'Malang',                                                      'Kota pada tanda tangan resep'),
-    ('catatan_klinik', 'Resep ini hanya berlaku untuk obat yang belum diserahkan oleh Klinik.', 'Catatan kaki resep luar')
+    ('catatan_klinik', 'Resep ini hanya berlaku untuk obat yang belum diserahkan oleh Klinik.', 'Catatan kaki resep luar'),
+    ('jam_tutup',      '20:00',                                                       'Jam tutup layanan untuk semua poli (HH:MM)'),
+    ('jeda_antar_blok_menit', '30',                                                   'Jeda minimal antar blok jadwal pada poli yang sama (menit)')
 ON CONFLICT (kunci) DO NOTHING;

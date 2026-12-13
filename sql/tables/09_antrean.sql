@@ -25,8 +25,11 @@ CREATE TABLE antrean (
     CONSTRAINT uq_antrean_no UNIQUE (poli_id, tanggal, no_antrean)
 );
 
+-- Satu reservasi hanya boleh punya satu antrean AKTIF. Antrean lama yang
+-- dibatalkan (mis. saat auto-reschedule) tidak menghalangi antrean baru.
 CREATE UNIQUE INDEX uq_antrean_reservasi
-    ON antrean (reservasi_id) WHERE reservasi_id IS NOT NULL;
+    ON antrean (reservasi_id)
+    WHERE reservasi_id IS NOT NULL AND status <> 'batal';
 
 -- satu dokter hanya menangani satu pasien pada satu waktu
 CREATE UNIQUE INDEX uq_antrean_dokter_aktif

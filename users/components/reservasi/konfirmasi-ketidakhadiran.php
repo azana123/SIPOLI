@@ -9,13 +9,13 @@
 
             <div class="text-center mb-5">
                 <h3 class="mb-1.5 text-[16px] font-bold text-gray-900">Tidak bisa hadir?</h3>
-                <p class= text-slate-500">Poliklinik akan menjadwalkan ulang.</p>
+                <p class="text-sm text-slate-500">Reservasi akan dibatalkan dan slot Anda dilepas. Pembatalan ini tidak dapat dijadwalkan ulang, silakan buat reservasi baru bila diperlukan.</p>
             </div>
 
             <form action="#" method="POST" onsubmit="return false;">
                 <div class="mb-6 text-left">
-                    <label for="alasan_reschedule" class="block mb-2 font-medium text-slate-500">Alasan(opsional)</label>
-                    <textarea id="alasan_reschedule" name="alasan_reschedule" rows="2" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 resize-none transition-colors" placeholder=""></textarea>
+                    <label for="alasan_tidak_hadir" class="block mb-2 font-medium text-slate-500">Alasan (opsional)</label>
+                    <textarea id="alasan_tidak_hadir" name="alasan_tidak_hadir" rows="2" class="bg-white border border-gray-300 text-gray-900 text-sm rounded focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 resize-none transition-colors" placeholder=""></textarea>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">

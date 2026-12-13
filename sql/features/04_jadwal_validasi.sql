@@ -5,22 +5,38 @@
 -- DEPEND  : tables/02_poli, 05_dokter, 06_jadwal, 08_reservasi
 -- =====================================================================
 
--- A. Validasi jadwal: kuota default dari poli, dokter harus sesuai poli,
---    kuota tidak boleh di bawah reservasi aktif
+-- A. Validasi jadwal.
+--    - Poli reservasi: satu baris WAJIB satu slot. Kuota selalu 1. Durasi
+--      slot diisi admin (5-240 menit, kelipatan 5) dan boleh berbeda dari
+--      poli.durasi_menit (nilai itu hanya default form).
+--    - Poli walk-in: kuota selalu NULL.
+--    - Dokter harus berasal dari poli jadwal.
+--    - Jam selesai tidak boleh melewati jam tutup klinik
+--      (pengaturan_klinik('jam_tutup'), default 20:00) untuk semua poli.
+--    - Kuota tidak boleh di bawah jumlah reservasi aktif.
 CREATE OR REPLACE FUNCTION fn_validasi_jadwal() RETURNS TRIGGER AS $$
 DECLARE
     v_butuh        BOOLEAN;
-    v_kuota_poli   SMALLINT;
     v_poli_dokter  SMALLINT;
     v_terpakai     INT;
+    v_menit        INT;
+    v_tutup        TIME := fn_jam_tutup();
 BEGIN
-    SELECT butuh_reservasi, kuota_harian INTO v_butuh, v_kuota_poli
+    SELECT butuh_reservasi INTO v_butuh
       FROM poli WHERE id = NEW.poli_id;
 
     IF v_butuh THEN
-        NEW.kuota := COALESCE(NEW.kuota, v_kuota_poli);
+        v_menit := EXTRACT(EPOCH FROM (NEW.jam_selesai - NEW.jam_mulai))::int / 60;
+        IF v_menit < 5 OR v_menit > 240 OR v_menit % 5 <> 0 THEN
+            RAISE EXCEPTION 'Durasi slot harus 5-240 menit dan kelipatan 5 (sekarang % menit)', v_menit;
+        END IF;
+        NEW.kuota := 1;
     ELSE
         NEW.kuota := NULL;
+    END IF;
+
+    IF NEW.jam_selesai > v_tutup THEN
+        RAISE EXCEPTION 'Jam selesai % melewati jam tutup klinik %', NEW.jam_selesai, v_tutup;
     END IF;
 
     IF NEW.dokter_id IS NOT NULL THEN
@@ -44,7 +60,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_validasi_jadwal
-    BEFORE INSERT OR UPDATE OF poli_id, dokter_id, kuota ON jadwal
+    BEFORE INSERT OR UPDATE OF poli_id, dokter_id, kuota, jam_mulai, jam_selesai ON jadwal
     FOR EACH ROW EXECUTE FUNCTION fn_validasi_jadwal();
 
 -- B. Hitung ulang status buka <-> penuh (status 'tutup' tidak disentuh)
