@@ -30,3 +30,7 @@ BEGIN
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_selesaikan_antrean
+    AFTER INSERT ON pemeriksaan
+    FOR EACH ROW EXECUTE FUNCTION fn_selesaikan_antrean();
