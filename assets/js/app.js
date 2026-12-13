@@ -1,6 +1,3 @@
-import { initDials } from 'flowbite';
-
-initDials();
 initPasswordToggle("eye", "form-password");
 initPasswordToggle("eye-konfirmasi", "form-konfirmasi-password");
 initDataMasterCard();
