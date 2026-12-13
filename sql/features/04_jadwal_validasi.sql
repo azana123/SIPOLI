@@ -110,23 +110,36 @@ CREATE TRIGGER trg_cek_jeda_dokter
 
 -- C. Hitung ulang status buka <-> penuh (status 'tutup' tidak disentuh)
 CREATE OR REPLACE FUNCTION fn_hitung_status_jadwal(p_jadwal_id BIGINT) RETURNS VOID AS $$
-    UPDATE jadwal j
-       SET status = CASE
-               WHEN j.kuota IS NOT NULL
-                AND (SELECT COUNT(*) FROM reservasi r
-                      WHERE r.jadwal_id = j.id AND r.status <> 'dibatalkan') >= j.kuota
-               THEN 'penuh' ELSE 'buka' END
-     WHERE j.id = p_jadwal_id
-       AND j.status <> 'tutup'
-       -- Jangan buka kembali jadwal yang waktunya sudah lewat.
-       AND fn_status_efektif_jadwal(j.status, j.tanggal, j.jam_selesai) <> 'selesai';
-$$ LANGUAGE sql;
-
--- D. Kuota diubah -> status ikut diperbarui
-CREATE OR REPLACE FUNCTION fn_jadwal_kuota_berubah() RETURNS TRIGGER AS $$
+DECLARE
+    v_jadwal   jadwal%ROWTYPE;
+    v_terpakai INT;
 BEGIN
-    PERFORM fn_hitung_status_jadwal(NEW.id);
-    RETURN NULL;
+    SELECT * INTO v_jadwal
+      FROM jadwal
+     WHERE id = p_jadwal_id
+     FOR UPDATE;
+
+    IF NOT FOUND OR v_jadwal.status = 'tutup' THEN
+        RETURN;
+    END IF;
+
+    IF fn_status_efektif_jadwal(v_jadwal.status, v_jadwal.tanggal, v_jadwal.jam_selesai) = 'selesai' THEN
+        RETURN;
+    END IF;
+
+    IF v_jadwal.kuota IS NULL THEN
+        UPDATE jadwal SET status = 'buka' WHERE id = p_jadwal_id AND status <> 'buka';
+        RETURN;
+    END IF;
+
+    SELECT COUNT(*) INTO v_terpakai
+      FROM reservasi
+     WHERE jadwal_id = p_jadwal_id
+       AND status <> 'dibatalkan';
+
+    UPDATE jadwal
+       SET status = CASE WHEN v_terpakai >= v_jadwal.kuota THEN 'penuh' ELSE 'buka' END
+     WHERE id = p_jadwal_id;
 END;
 $$ LANGUAGE plpgsql;
 

@@ -107,7 +107,8 @@ BEGIN
        AND j.jam_mulai > (v_now + INTERVAL '5 minutes')::time
        AND (SELECT COUNT(*) FROM reservasi rr
              WHERE rr.jadwal_id = j.id AND rr.status <> 'dibatalkan') < COALESCE(j.kuota, 1)
-     ORDER BY j.jam_mulai
+     ORDER BY j.jam_mulai, j.id
+     FOR UPDATE OF j SKIP LOCKED
      LIMIT 1;
 
     IF v_baru IS NULL THEN

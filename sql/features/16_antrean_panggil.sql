@@ -19,7 +19,14 @@ BEGIN
         RAISE EXCEPTION 'Dokter tidak ditemukan';
     END IF;
 
-    IF EXISTS (SELECT 1 FROM antrean WHERE dokter_id = p_dokter_id AND status = 'diperiksa') THEN
+    PERFORM 1
+       FROM antrean
+      WHERE dokter_id = p_dokter_id
+        AND tanggal   = p_tanggal
+        AND status    = 'diperiksa'
+      FOR UPDATE;
+
+    IF FOUND THEN
         RETURN NULL;
     END IF;
 
@@ -30,7 +37,7 @@ BEGIN
        AND a.tanggal = p_tanggal
        AND a.status  = 'menunggu'
        AND (j.dokter_id IS NULL OR j.dokter_id = p_dokter_id)
-     ORDER BY a.no_antrean
+     ORDER BY a.no_antrean, a.id
      LIMIT 1
      FOR UPDATE OF a SKIP LOCKED;
 
