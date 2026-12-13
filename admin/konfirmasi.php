@@ -31,39 +31,53 @@ $filterTglKunjungan = trim($_GET['tanggal_kunjungan'] ?? $besokDb);
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $filterTglKunjungan)) {
     $filterTglKunjungan = $besokDb;
 }
+$filterPoli   = is_string($_GET['poli_id'] ?? null) ? trim($_GET['poli_id']) : '';
+$poliId       = ($filterPoli !== '' && ctype_digit($filterPoli)) ? (int) $filterPoli : null;
 $search       = trim($_GET['q'] ?? '');
 $filterStatus = trim($_GET['status'] ?? '');
 $catatId      = isset($_GET['catat_id']) && ctype_digit((string) $_GET['catat_id']) ? (int) $_GET['catat_id'] : null;
 
-$statTotalKonseling = 0;
-$statMenunggu       = 0;
-$statHadir          = 0;
-$statBatal          = 0;
-$listKonfirmasi     = [];
-$modalReservasi     = null;
-$errorDb            = false;
+$statTotal      = 0;
+$statMenunggu   = 0;
+$statHadir      = 0;
+$statBatal      = 0;
+$listKonfirmasi = [];
+$listPoli       = [];
+$modalReservasi = null;
+$errorDb        = false;
 
 try {
-    $stmtSt = QueryAdminKonfirmasi::st([':besok' => $filterTglKunjungan]);
+    $listPoli = QueryAdminKonfirmasi::poliList();
+
+    $stmtSt = QueryAdminKonfirmasi::st($filterTglKunjungan, $poliId);
     $stData = $stmtSt->fetch();
 
-    $statTotalKonseling = (int) ($stData['total'] ?? 0);
-    $statMenunggu       = (int) ($stData['menunggu'] ?? 0);
-    $statHadir          = (int) ($stData['hadir'] ?? 0);
-    $statBatal          = (int) ($stData['batal'] ?? 0);
+    $statTotal    = (int) ($stData['total'] ?? 0);
+    $statMenunggu = (int) ($stData['menunggu'] ?? 0);
+    $statHadir    = (int) ($stData['hadir'] ?? 0);
+    $statBatal    = (int) ($stData['batal'] ?? 0);
 
-    $listKonfirmasi = QueryDaftar::konfirmasiAdmin([
-        'tanggal' => $filterTglKunjungan, 'q' => $search, 'status' => $filterStatus,
-    ]);
+    $listKonfirmasi = QueryAdminKonfirmasi::daftar($filterTglKunjungan, $search, $filterStatus, $poliId);
 
     if ($catatId !== null) {
-        $stmtM = QueryAdminKonfirmasi::m([':id' => $catatId]);
+        $stmtM = QueryAdminKonfirmasi::m($catatId);
         $modalReservasi = $stmtM->fetch();
     }
 
 } catch (PDOException $e) {
     $errorDb = true;
     error_log('[konfirmasi-admin] ' . $e->getMessage());
+}
+
+$labelPoliAktif = 'Semua poli';
+if ($poliId !== null) {
+    $labelPoliAktif = 'Poli dipilih';
+    foreach ($listPoli as $p) {
+        if ((int) $p['id'] === $poliId) {
+            $labelPoliAktif = $p['nama'];
+            break;
+        }
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -107,13 +121,13 @@ try {
                         </div>
                         <div class="text-gray-400 px-2 md:px-4"><i class="fas fa-arrow-right text-xs"></i></div>
                         <div>
-                            <p class="text-xs text-gray-500 mb-0.5">Tanggal kunjungan konseling</p>
+                            <p class="text-xs text-gray-500 mb-0.5">Tanggal kunjungan</p>
                             <p class="font-bold text-gray-900 text-sm"><?= e(date('d M Y', strtotime($filterTglKunjungan))) ?></p>
                         </div>
                     </div>
                     <div class="w-full md:w-auto flex justify-start md:justify-end">
                         <span class="bg-primary-50 text-primary-700 border border-primary-100 text-xs font-semibold px-3 py-1.5 rounded-base">
-                            Poli Konseling &middot; <?= e($statTotalKonseling) ?> pasien
+                            <?= e($labelPoliAktif) ?> &middot; <?= e($statTotal) ?> pasien
                         </span>
                     </div>
                 </div>
@@ -122,11 +136,11 @@ try {
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                     <div class="bg-white p-5 border border-gray-200 rounded-base shadow-sm">
                         <div class="flex justify-between items-start mb-1">
-                            <p class="text-sm font-semibold text-gray-600">Total konseling</p>
+                            <p class="text-sm font-semibold text-gray-600">Total reservasi</p>
                             <i class="fas fa-user-friends text-gray-400"></i>
                         </div>
-                        <h3 class="text-3xl font-bold text-gray-900 mb-1"><?= e($statTotalKonseling) ?></h3>
-                        <p class="text-xs text-gray-500">Pasien terdaftar aktif</p>
+                        <h3 class="text-3xl font-bold text-gray-900 mb-1"><?= e($statTotal) ?></h3>
+                        <p class="text-xs text-gray-500">Reservasi aktif pada filter ini</p>
                     </div>
                     <div class="bg-yellow-50/80 p-5 border border-yellow-300 rounded-base shadow-sm">
                         <div class="flex justify-between items-start mb-1">
@@ -158,18 +172,27 @@ try {
                 <div class="bg-white p-6 border border-gray-200 rounded-base shadow-sm mb-6">
                     <div class="flex flex-col md:flex-row justify-between md:items-center mb-6 gap-2">
                         <div>
-                            <h3 class="text-lg font-bold text-gray-900">Daftar konfirmasi konseling</h3>
+                            <h3 class="text-lg font-bold text-gray-900">Daftar konfirmasi H-1</h3>
                             <p class="text-xs text-gray-500 mt-0.5">Hubungi pasien melalui WhatsApp, lalu catat konfirmasi kehadirannya</p>
                         </div>
                     </div>
 
                     <!-- Filter GET -->
                     <form method="GET" action="konfirmasi.php" class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-6 items-end">
-                        <div class="flex flex-col md:col-span-5">
+                        <div class="flex flex-col md:col-span-3">
                             <label class="text-xs font-medium text-gray-500 mb-1">Pencarian pasien</label>
                             <input type="text" name="q" value="<?= e($search) ?>" class="block w-full px-3 py-2.5 text-sm text-gray-900 border border-gray-300 rounded-base bg-white" placeholder="Cari nama, NIM/NIP, atau nomor reservasi">
                         </div>
                         <div class="flex flex-col md:col-span-3">
+                            <label for="filter-poli" class="text-xs font-medium text-gray-500 mb-1">Poli</label>
+                            <select id="filter-poli" name="poli_id" onchange="this.form.submit()" class="block w-full border border-gray-300 text-gray-900 text-sm rounded-base bg-white p-2.5">
+                                <option value="">Semua poli</option>
+                                <?php foreach ($listPoli as $p): ?>
+                                    <option value="<?= (int) $p['id'] ?>" <?= $poliId === (int) $p['id'] ? 'selected' : '' ?>><?= e($p['nama']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="flex flex-col md:col-span-2">
                             <label class="text-xs font-medium text-gray-500 mb-1">Tanggal kunjungan</label>
                             <input type="date" name="tanggal_kunjungan" value="<?= e($filterTglKunjungan) ?>" onchange="this.form.submit()" class="block w-full border border-gray-300 text-gray-900 text-sm rounded-base bg-white px-3 py-2.5">
                         </div>
@@ -180,10 +203,11 @@ try {
                                 <option value="menunggu" <?= $filterStatus === 'menunggu' ? 'selected' : '' ?>>Menunggu Respons</option>
                                 <option value="dikonfirmasi" <?= $filterStatus === 'dikonfirmasi' ? 'selected' : '' ?>>Terkonfirmasi Hadir</option>
                                 <option value="dibatalkan" <?= $filterStatus === 'dibatalkan' ? 'selected' : '' ?>>Dibatalkan</option>
+                                <option value="tidak_hadir" <?= $filterStatus === 'tidak_hadir' ? 'selected' : '' ?>>Tidak Hadir</option>
                             </select>
                         </div>
-                        <div class="flex flex-col md:col-span-2 items-end">
-                            <a href="konfirmasi.php" class="text-xs text-primary-600 font-semibold hover:underline py-2.5">Reset filter</a>
+                        <div class="flex flex-col md:col-span-2 items-end justify-end">
+                            <a href="konfirmasi.php" class="text-xs text-primary-600 font-semibold hover:underline py-2.5 whitespace-nowrap">Reset filter</a>
                         </div>
                     </form>
 
@@ -193,7 +217,7 @@ try {
                             <thead class="sticky top-0 z-10 text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
                                 <tr>
                                     <th scope="col" class="px-4 py-3.5 font-semibold">Pasien / Kontak</th>
-                                    <th scope="col" class="px-4 py-3.5 font-semibold">Jadwal / Psikolog</th>
+                                    <th scope="col" class="px-4 py-3.5 font-semibold">Jadwal / Poli &amp; Dokter</th>
                                     <th scope="col" class="px-4 py-3.5 font-semibold">Status Konfirmasi</th>
                                     <th scope="col" class="px-4 py-3.5 font-semibold">Waktu Pengingat</th>
                                     <th scope="col" class="px-4 py-3.5 font-semibold text-right">Tindakan</th>
@@ -202,7 +226,7 @@ try {
                             <tbody class="divide-y divide-gray-100">
                                 <?php if (empty($listKonfirmasi)): ?>
                                     <tr>
-                                        <td colspan="5" class="px-4 py-8 text-center text-gray-500">Tidak ada jadwal konfirmasi konseling pada tanggal ini.</td>
+                                        <td colspan="5" class="px-4 py-8 text-center text-gray-500">Tidak ada reservasi yang perlu dikonfirmasi pada tanggal dan poli ini.</td>
                                     </tr>
                                 <?php else: ?>
                                     <?php foreach ($listKonfirmasi as $row): ?>
@@ -216,13 +240,18 @@ try {
                                                 <div class="font-semibold text-gray-900 text-xs mb-1">
                                                     <?= e(date('d M Y', strtotime($row['tanggal_kunjungan']))) ?> &middot; <?= e(str_replace(':', '.', substr($row['jam_mulai'], 0, 5))) ?>–<?= e(str_replace(':', '.', substr($row['jam_selesai'], 0, 5))) ?> WIB
                                                 </div>
-                                                <div class="text-xs text-gray-500"><?= e($row['nama_dokter'] ?? 'Psikolog bertugas') ?></div>
+                                                <div class="text-xs text-gray-500 mb-0.5">
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-base bg-primary-50 text-primary-700 border border-primary-100 font-semibold"><?= e($row['nama_poli']) ?></span>
+                                                </div>
+                                                <div class="text-xs text-gray-500"><?= e($row['nama_dokter'] ?? 'Dokter belum ditentukan') ?></div>
                                             </td>
                                             <td class="px-4 py-4 align-top">
                                                 <?php if ($row['status'] === 'menunggu'): ?>
                                                     <span class="inline-flex items-center px-2.5 py-1 mb-1 text-yellow-900 text-xs font-semibold rounded-base bg-yellow-100">Menunggu Respons</span>
                                                 <?php elseif ($row['status'] === 'dikonfirmasi'): ?>
                                                     <span class="inline-flex items-center px-2.5 py-1 mb-1 text-emerald-700 text-xs font-semibold rounded-base bg-emerald-50 border border-emerald-200">Terkonfirmasi Hadir</span>
+                                                <?php elseif ($row['status'] === 'tidak_hadir'): ?>
+                                                    <span class="inline-flex items-center px-2.5 py-1 mb-1 text-red-700 text-xs font-semibold rounded-base bg-red-100">Tidak Hadir</span>
                                                 <?php else: ?>
                                                     <span class="inline-flex items-center px-2.5 py-1 mb-1 text-red-700 text-xs font-semibold rounded-base bg-red-100">Dibatalkan</span>
                                                 <?php endif; ?>

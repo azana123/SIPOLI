@@ -15,9 +15,7 @@ final class QueryAdminSidebar {
                     SELECT COUNT(*)
                     FROM reservasi r
                     JOIN jadwal j ON j.id = r.jadwal_id
-                    JOIN poli po  ON po.id = j.poli_id
                     WHERE j.tanggal = fn_today() + 1
-                      AND po.nama ILIKE '%konseling%'
                       AND r.status = 'menunggu'
                 ) AS konfirmasi_h1,
                 (
