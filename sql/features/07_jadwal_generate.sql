@@ -5,16 +5,16 @@
 -- DEPEND  : tables/06_jadwal, 07_jadwal_template, 02_poli, 19_pengaturan_klinik
 -- =====================================================================
 
--- A. Buat SATU blok jadwal untuk poli reservasi: tepat p_jumlah_slot slot
---    berurutan sepanjang p_durasi_menit, mulai dari p_mulai.
+-- A. Buat SATU blok jadwal untuk poli yang perlu reservasi: tepat
+--    p_jumlah_slot jam berurutan sepanjang p_durasi_menit, mulai dari p_mulai.
 --    Aturan yang ditegakkan:
---      - jam selesai blok tidak melewati jam tutup klinik;
---      - dalam poli & tanggal yang sama, blok baru tidak boleh tumpang
---        tindih dan harus berjarak minimal fn_jeda_antar_blok_menit()
---        dari blok lain; antar-poli tidak perlu jeda;
+--      - poli Gigi dan Konseling wajib punya dokter;
+--      - jam selesai tidak melewati jam tutup klinik;
+--      - jika dokter berbeda dengan jadwal lain pada poli & tanggal sama,
+--        harus ada jeda minimal fn_jeda_antar_blok_menit();
 --      - bentrok dokter tetap ditolak oleh exclusion constraint jadwal.
 --    Semua atau gagal: bila ada satu konflik, fungsi RAISE dan tidak ada
---    slot yang dibuat (tidak ada slot yang dilewati diam-diam).
+--    jadwal yang dibuat.
 CREATE OR REPLACE FUNCTION fn_buat_slot_harian(
     p_poli_id      SMALLINT,
     p_dokter_id    BIGINT,
@@ -40,20 +40,23 @@ BEGIN
         RAISE EXCEPTION 'Poli tidak ditemukan';
     END IF;
     IF v_butuh IS NOT TRUE THEN
-        RAISE EXCEPTION 'Poli % tidak memakai slot reservasi', v_nama;
+        RAISE EXCEPTION 'Poli % tidak memakai jadwal per jam', v_nama;
+    END IF;
+    IF p_dokter_id IS NULL THEN
+        RAISE EXCEPTION 'Jadwal % harus memilih dokter', v_nama;
     END IF;
     IF p_jumlah_slot IS NULL OR p_jumlah_slot < 1 THEN
-        RAISE EXCEPTION 'Jumlah slot minimal 1';
+        RAISE EXCEPTION 'Jumlah jam minimal 1';
     END IF;
     IF p_durasi_menit IS NULL
        OR p_durasi_menit < 5 OR p_durasi_menit > 240
        OR p_durasi_menit % 5 <> 0 THEN
-        RAISE EXCEPTION 'Durasi slot harus 5-240 menit dan kelipatan 5';
+        RAISE EXCEPTION 'Durasi setiap jam harus 5-240 menit dan kelipatan 5';
     END IF;
 
     v_mulai_menit := EXTRACT(EPOCH FROM p_mulai)::int / 60;
     IF v_mulai_menit + (p_jumlah_slot * p_durasi_menit) > 24 * 60 THEN
-        RAISE EXCEPTION 'Jam selesai blok melewati tengah malam';
+        RAISE EXCEPTION 'Jam selesai melewati tengah malam';
     END IF;
     v_selesai := p_mulai + make_interval(mins => p_jumlah_slot * p_durasi_menit);
 
@@ -64,23 +67,24 @@ BEGIN
 
     v_jeda := fn_jeda_antar_blok_menit();
 
-    -- Cek sekali per blok (bukan per slot) memakai rentang blok yang sudah
-    -- dilebarkan jeda. Slot di dalam blok baru belum disisipkan, sehingga
-    -- slot yang berurutan tidak saling dianggap bentrok.
+    -- Cek sekali untuk seluruh blok, sebelum jam-jadwal disisipkan.
+    -- Jeda hanya berlaku jika dokternya berbeda. Jam-jadwal dalam satu blok
+    -- memakai dokter yang sama sehingga tidak saling mengganggu.
     IF EXISTS (
         SELECT 1
           FROM jadwal j
          WHERE j.poli_id = p_poli_id
            AND j.tanggal = p_tanggal
            AND j.status <> 'tutup'
+           AND j.dokter_id IS DISTINCT FROM p_dokter_id
            AND tsrange(j.tanggal + j.jam_mulai,
                        j.tanggal + j.jam_selesai) &&
                tsrange((p_tanggal + p_mulai) - make_interval(mins => v_jeda),
                        (p_tanggal + v_selesai) + make_interval(mins => v_jeda))
     ) THEN
         RAISE EXCEPTION
-            'Blok jadwal bertabrakan atau berjarak kurang dari % menit dari blok lain di poli % pada %',
-            v_jeda, v_nama, p_tanggal;
+            'Ganti dokter di % tanggal % harus ada jeda minimal % menit',
+            v_nama, p_tanggal, v_jeda;
     END IF;
 
     WHILE v_n < p_jumlah_slot LOOP
@@ -96,14 +100,15 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- B. Generate jadwal dari template. Jadwal hasil generate belum dipublikasi
---    kecuali diminta. Poli reservasi dipecah menjadi slot sesuai durasi
---    default poli; poli walk-in tetap satu baris sesi.
+--    kecuali diminta. Poli Gigi/Konseling dipecah menjadi jam-jadwal sesuai
+--    durasi default poli; Poli Umum tetap satu baris sesi.
 CREATE OR REPLACE FUNCTION fn_generate_jadwal(
     p_dari DATE, p_sampai DATE, p_publikasi BOOLEAN DEFAULT FALSE
 ) RETURNS INT AS $$
 DECLARE
     r          RECORD;
     v_n        INT := 0;
+    v_nama     TEXT;
     v_butuh    BOOLEAN;
     v_durasi   SMALLINT;
     v_jumlah   INT;
@@ -116,10 +121,13 @@ BEGIN
          WHERE t.is_active
          ORDER BY d, t.jam_mulai
     LOOP
-        SELECT butuh_reservasi, durasi_menit INTO v_butuh, v_durasi
+        SELECT nama, butuh_reservasi, durasi_menit INTO v_nama, v_butuh, v_durasi
           FROM poli WHERE id = r.poli_id;
 
         IF v_butuh IS TRUE THEN
+            IF r.dokter_id IS NULL THEN
+                RAISE EXCEPTION 'Jadwal % tanggal % harus memilih dokter', v_nama, r.tanggal;
+            END IF;
             IF v_durasi IS NULL OR v_durasi <= 0 THEN
                 RAISE EXCEPTION 'Durasi layanan poli belum diatur';
             END IF;

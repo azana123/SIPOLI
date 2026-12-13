@@ -43,15 +43,16 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
                         </select>
                     </div>
                     <div>
-                        <label for="add_dokter_id" class="block mb-2 text-sm text-gray-500">Dokter / Psikolog</label>
+                        <label for="add_dokter_id" class="block mb-2 text-sm text-gray-500">Dokter</label>
                         <select id="add_dokter_id" name="dokter_id" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3">
-                            <option value="">-- Belum ditetapkan --</option>
+                            <option value="">-- Pilih dokter --</option>
                             <?php foreach ($listDokter as $d): ?>
                                 <option value="<?= (int) $d['id'] ?>" data-poli-id="<?= (int) $d['poli_id'] ?>">
                                     <?= e($d['nama']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
+                        <p id="add_dokter_hint" class="mt-1 text-xs text-gray-500"></p>
                     </div>
                 </div>
 
@@ -79,7 +80,7 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
                         </button>
                         <span class="text-sm text-gray-500">hari</span>
                     </div>
-                    <p id="add_jumlah_hari_hint" class="mt-2 text-xs text-gray-500">Jadwal dibuat berurutan sejak tanggal mulai. Maksimal 7 hari dan tidak melewati H+7.</p>
+                    <p id="add_jumlah_hari_hint" class="mt-2 text-xs text-gray-500">Jadwal dibuat berurutan mulai tanggal tersebut. Jika satu tanggal bentrok, semua tanggal yang dipilih batal dibuat. Maksimal 7 hari.</p>
                 </div>
 
                 <!-- Baris 3: Jam Mulai & Jam Selesai -->
@@ -91,7 +92,7 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
                     <div>
                         <label for="add_jam_selesai" class="block mb-2 text-sm text-gray-500">Jam selesai *</label>
                         <input type="time" id="add_jam_selesai" name="jam_selesai" value="12:00" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3" required>
-                        <p class="mt-1 text-xs text-gray-400">Terisi otomatis untuk poli reservasi.</p>
+                        <p class="mt-1 text-xs text-gray-400">Terisi otomatis untuk poli Gigi dan Konseling.</p>
                     </div>
                 </div>
 
@@ -118,10 +119,6 @@ $tanggalForm = ($filterTanggal >= $todayForm && $filterTanggal <= $maxForm) ? $f
 
                     <p id="add_harian_info" class="text-xs text-gray-500 leading-relaxed"></p>
                 </div>
-
-                <p id="add_walkin_note" class="hidden text-xs text-gray-500 leading-relaxed">
-                    Poli walk-in memakai jam mulai&ndash;jam selesai dan tidak memakai kuota. Pasien dilayani sesuai urutan kedatangan.
-                </p>
 
                 <!-- Publikasikan Jadwal -->
                 <div>
@@ -322,6 +319,16 @@ function syncFormJadwal(prefix, keepCurrent) {
     if (!opt) return;
 
     filterDokterPoli(prefix);
+
+    const butuhDokter = poliButuhReservasi(prefix);
+    const dokterSelect = document.getElementById(prefix + '_dokter_id');
+    const dokterHint = document.getElementById(prefix + '_dokter_hint');
+    if (dokterSelect) dokterSelect.required = butuhDokter;
+    if (dokterHint) {
+        dokterHint.textContent = butuhDokter
+            ? 'Wajib dipilih untuk Gigi dan Konseling.'
+            : 'Jika kosong, akan dilayani petugas klinik';
+    }
 
     if (prefix === 'add' && !keepCurrent) {
         const durasiInput = document.getElementById('add_durasi_menit');

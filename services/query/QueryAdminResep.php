@@ -41,14 +41,16 @@ final class QueryAdminResep {
                 ps.nama AS nama_pasien,
                 ps.nim_nip,
                 ps.riwayat_alergi,
-                d.nama AS nama_dokter,
+                COALESCE(d.nama, dc.nama, adm2.nama, 'Petugas klinik') AS nama_dokter,
                 d.no_str,
                 pol.nama AS nama_poli
             FROM permintaan_obat po
             JOIN pemeriksaan pm ON pm.id  = po.pemeriksaan_id
             JOIN pasien ps      ON ps.id  = pm.pasien_id
-            JOIN dokter d       ON d.id   = pm.dokter_id
             JOIN poli pol       ON pol.id = pm.poli_id
+            LEFT JOIN dokter d  ON d.id   = pm.dokter_id
+            LEFT JOIN admin adm2 ON adm2.id = pm.admin_id
+            LEFT JOIN data_civitas dc ON adm2.nim_nip = dc.nim_nip
             LEFT JOIN admin adm ON adm.id = po.diproses_oleh
             WHERE po.id = :id
         ");

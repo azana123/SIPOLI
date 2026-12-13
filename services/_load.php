@@ -39,6 +39,8 @@ require_once __DIR__ . '/query/QueryAdminAudit.php';
 
 require_once __DIR__ . '/query/QueryAdminInformasi.php';
 
+require_once __DIR__ . '/query/QueryAdminPemeriksaan.php';
+
 require_once __DIR__ . '/query/QueryDokterDashboard.php';
 
 require_once __DIR__ . '/query/QueryDokterDaftarPasien.php';

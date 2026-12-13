@@ -76,7 +76,7 @@ final class QueryDokterRiwayat {
                 ps.nim_nip,
                 ps.status_civitas,
                 pol.nama AS nama_poli,
-                d.nama AS nama_dokter,
+                COALESCE(d.nama, dc.nama, ad.nama, 'Petugas klinik') AS nama_dokter,
                 a.reservasi_id,
                 po.id AS permintaan_obat_id,
                 po.status AS status_resep,
@@ -87,7 +87,9 @@ final class QueryDokterRiwayat {
             FROM pemeriksaan pm
             JOIN pasien ps ON ps.id = pm.pasien_id
             JOIN poli pol  ON pol.id = pm.poli_id
-            JOIN dokter d  ON d.id  = pm.dokter_id
+            LEFT JOIN dokter d  ON d.id  = pm.dokter_id
+            LEFT JOIN admin ad  ON ad.id = pm.admin_id
+            LEFT JOIN data_civitas dc ON ad.nim_nip = dc.nim_nip
             JOIN antrean a ON a.id  = pm.antrean_id
             LEFT JOIN permintaan_obat po ON po.pemeriksaan_id = pm.id
             WHERE pm.id = :id

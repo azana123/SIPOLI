@@ -74,7 +74,7 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 | 3 | `tables/03_pasien.sql` | pasien: data pasien civitas akademika |
 | 4 | `tables/04_admin.sql` | admin: profil admin |
 | 5 | `tables/05_dokter.sql` | dokter: profil dokter & psikolog |
-| 6 | `tables/06_jadwal.sql` | jadwal: satu baris = satu slot untuk poli reservasi, satu sesi untuk walk-in; exclusion poli & dokter |
+| 6 | `tables/06_jadwal.sql` | jadwal: satu baris = satu jam untuk Gigi/Konseling (dokter wajib), satu sesi untuk Umum (dokter boleh kosong); exclusion poli & dokter |
 | 7 | `tables/07_jadwal_template.sql` | jadwal_template: template jadwal mingguan |
 | 8 | `tables/08_reservasi.sql` | reservasi: reservasi Gigi & Konseling |
 | 9 | `tables/09_antrean.sql` | antrean: antrean semua poli |
@@ -92,15 +92,15 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 | 21 | `features/01_autentikasi.sql` | Autentikasi: lockout login & konsistensi role akun |
 | 22 | `features/02_audit_log.sql` | Audit log perubahan data penting |
 | 23 | `features/03_notifikasi_admin.sql` | Helper notifikasi ke semua admin aktif |
-| 24 | `features/04_jadwal_validasi.sql` | Validasi slot jadwal (durasi 5-240 menit, jam tutup klinik), hitung status buka/penuh, sinkron saat kuota berubah |
+| 24 | `features/04_jadwal_validasi.sql` | Validasi jadwal (dokter wajib di Gigi/Konseling, durasi 5-240 menit, jam tutup klinik), jeda saat pergantian dokter, hitung status buka/penuh |
 | 25 | `features/05_jadwal_ditutup.sql` | Jadwal ditutup: batalkan reservasi aktif + notifikasi pasien |
 | 26 | `features/06_jadwal_penugasan_dokter.sql` | Notifikasi ke dokter saat ditugaskan ke jadwal |
-| 27 | `features/07_jadwal_generate.sql` | Generate jadwal dari template mingguan & pembuatan blok slot (jumlah slot × durasi, cek jeda antar-blok) |
+| 27 | `features/07_jadwal_generate.sql` | Generate jadwal dari template mingguan & pembuatan jam-jadwal (jumlah jam × durasi, jeda hanya saat dokter berbeda) |
 | 28 | `features/08_reservasi_validasi.sql` | Validasi kuota, publikasi, jendela H+1..H+7 (baru) / H..H+7 (pindah), buffer slot, dan transisi status reservasi |
 | 29 | `features/09_reservasi_nomor_otomatis.sql` | Nomor reservasi otomatis + auto-konfirmasi bila jadwalnya H+1 |
 | 30 | `features/10_reservasi_sinkron_jadwal.sql` | Sinkron status jadwal (buka/penuh) saat reservasi berubah |
 | 31 | `features/11_reservasi_konfirmasi.sql` | Konfirmasi kehadiran pasien; "tidak bisa hadir" bersifat final |
-| 32 | `features/12_reservasi_reschedule.sql` | Reschedule manual admin (maksimal 1x) & auto-reschedule saat check-in terlambat |
+| 32 | `features/12_reservasi_reschedule.sql` | Reschedule manual admin (maksimal 1x) & auto-reschedule saat terlambat (jam terdekat, dokter tidak dibedakan) |
 | 33 | `features/13_antrean_nomor_otomatis.sql` | Nomor antrean otomatis per poli per hari |
 | 34 | `features/14_antrean_validasi.sql` | Validasi pembuatan antrean (walk-in hari H & jam layanan; reservasi mengikuti slot) + guard transisi status |
 | 35 | `features/15_antrean_sinkron_reservasi.sql` | Status antrean -> status reservasi (hadir / tidak_hadir) |
@@ -119,7 +119,7 @@ Jalankan install.sql atau paste satu persatu sesuai urutan dibawah
 | 48 | `features/28_laporan_audit.sql` | Stored procedure laporan audit (filter tanggal, modul, aksi) |
 | 49 | `seeds/01_poli.sql` | Seed 3 poli (kuota harian & durasi slot) |
 | 50 | `seeds/02_data_civitas.sql` | Seed data civitas akademika untuk pencocokan registrasi |
-| 51 | `seeds/03_pengaturan_klinik.sql` | Seed identitas klinik, jam tutup, dan jeda antar-blok |
+| 51 | `seeds/03_pengaturan_klinik.sql` | Seed identitas klinik, jam tutup, dan jeda pergantian dokter |
 
 Aturan: semua `tables/` dijalankan sebelum `features/` (function SQL dan trigger butuh tabelnya), dan `seeds/` terakhir. Urutan di dalam `features/` sudah disusun menurut dependensi; fitur yang memanggil fitur lain mencantumkannya di baris `DEPEND`.
 

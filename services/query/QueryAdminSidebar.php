@@ -27,6 +27,15 @@ final class QueryAdminSidebar {
                 ) AS resep_menunggu,
                 (
                     SELECT COUNT(*)
+                    FROM antrean a
+                    JOIN poli p ON p.id = a.poli_id
+                    WHERE a.tanggal = fn_today()
+                      AND a.dokter_id IS NULL
+                      AND p.butuh_reservasi = FALSE
+                      AND a.status = 'menunggu'
+                ) AS pemeriksaan_menunggu,
+                (
+                    SELECT COUNT(*)
                     FROM inbox
                     WHERE user_id = :uid AND dibaca_at IS NULL
                 ) AS notif_unread

@@ -2,6 +2,7 @@
 $badgeKonfirmasiH1 = 0;
 $badgeResep        = 0;
 $badgeNotif        = 0;
+$badgePemeriksaan  = 0;
 $adminIdSidebar    = (int) ($_SESSION['profil_id'] ?? 0);
 
 if (isset($pdo)) {
@@ -18,6 +19,7 @@ if (isset($pdo)) {
         $badgeKonfirmasiH1 = (int) ($rowBadge['konfirmasi_h1'] ?? 0);
         $badgeResep        = (int) ($rowBadge['resep_menunggu'] ?? 0);
         $badgeNotif        = (int) ($rowBadge['notif_unread'] ?? 0);
+        $badgePemeriksaan  = (int) ($rowBadge['pemeriksaan_menunggu'] ?? 0);
     } catch (PDOException $e) {
 
     }
@@ -62,6 +64,19 @@ $activePage = $page_title ?? '';
                 <a href="./reservasi.php" class="flex items-center px-4 py-2.5 text-white rounded-base hover:bg-primary-400 transition-colors <?= $activePage === 'Reservasi' ? 'btn-active' : '' ?>">
                     <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
                     <span class="ms-3.5 text-base">Reservasi</span>
+                </a>
+            </li>
+            <li>
+                <a href="./pemeriksaan.php" class="flex items-center justify-between px-4 py-2.5 text-white rounded-base hover:bg-primary-400 transition-colors <?= $activePage === 'Pemeriksaan' ? 'btn-active' : '' ?>">
+                    <div class="flex items-center">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3v4m0 0v4m0-4h4m-4 0H7m5 10a8 8 0 100-16 8 8 0 000 16z"></path></svg>
+                        <span class="ms-3.5 text-base">Pemeriksaan</span>
+                    </div>
+                    <?php if ($badgePemeriksaan > 0): ?>
+                        <div class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-primary bg-white rounded-full">
+                            <?= $badgePemeriksaan ?>
+                        </div>
+                    <?php endif; ?>
                 </a>
             </li>
             <li>

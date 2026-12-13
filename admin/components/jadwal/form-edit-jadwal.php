@@ -55,9 +55,9 @@ $eDipublikasi   = !empty($editJadwal['dipublikasi']);
                             </select>
                         </div>
                         <div>
-                            <label for="edit_dokter_id" class="block mb-2 text-sm text-gray-500">Dokter / Psikolog</label>
+                            <label for="edit_dokter_id" class="block mb-2 text-sm text-gray-500">Dokter</label>
                             <select id="edit_dokter_id" name="dokter_id" class="bg-white border border-primary text-gray-900 text-base rounded focus:ring-primary-500 focus:border-primary-600 block w-full px-4 py-3">
-                                <option value="">-- Belum ditetapkan --</option>
+                                <option value="">-- Pilih dokter --</option>
                                 <?php foreach ($listDokter as $d): ?>
                                     <option value="<?= (int) $d['id'] ?>"
                                             data-poli-id="<?= (int) $d['poli_id'] ?>"
@@ -66,6 +66,7 @@ $eDipublikasi   = !empty($editJadwal['dipublikasi']);
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                            <p id="edit_dokter_hint" class="mt-1 text-xs text-gray-500"></p>
                         </div>
                     </div>
 

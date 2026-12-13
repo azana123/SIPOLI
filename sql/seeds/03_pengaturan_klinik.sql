@@ -13,5 +13,5 @@ INSERT INTO pengaturan_klinik (kunci, nilai, keterangan) VALUES
     ('kota_klinik',    'Malang',                                                      'Kota pada tanda tangan resep'),
     ('catatan_klinik', 'Resep ini hanya berlaku untuk obat yang belum diserahkan oleh Klinik.', 'Catatan kaki resep luar'),
     ('jam_tutup',      '20:00',                                                       'Jam tutup layanan untuk semua poli (HH:MM)'),
-    ('jeda_antar_blok_menit', '30',                                                   'Jeda minimal antar blok jadwal pada poli yang sama (menit)')
+    ('jeda_antar_blok_menit', '30',                                                   'Jeda minimal saat pergantian dokter pada poli yang perlu reservasi (menit)')
 ON CONFLICT (kunci) DO NOTHING;

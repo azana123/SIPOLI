@@ -13,31 +13,8 @@ $breadcrumbs      = $breadcrumbs ?? [
     ['label' => $page_title]
 ];
 
-$jadwalId = isset($_GET['jadwal_id']) && ctype_digit((string) $_GET['jadwal_id']) ? (int) $_GET['jadwal_id'] : 0;
-
-if ($jadwalId <= 0) {
-    // Fallback: hormati tanggal/dokter yang dipilih di kalender bila jadwal_id tidak ikut.
-    try {
-        $tanggalDiminta = trim((string) ($_GET['tanggal'] ?? ''));
-        $dokterDiminta  = ctype_digit((string) ($_GET['dokter_id'] ?? '')) ? (int) $_GET['dokter_id'] : 0;
-        $sql    = 'SELECT id FROM v_jadwal_tersedia WHERE 1 = 1';
-        $params = [];
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggalDiminta)) {
-            $sql .= ' AND tanggal = :tgl';
-            $params[':tgl'] = $tanggalDiminta;
-        }
-        if ($dokterDiminta > 0) {
-            $sql .= ' AND dokter_id = :dok';
-            $params[':dok'] = $dokterDiminta;
-        }
-        $sql .= ' ORDER BY tanggal, jam_mulai LIMIT 1';
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        $jadwalId = (int) ($stmt->fetchColumn() ?: 0);
-    } catch (PDOException $e) {
-        $jadwalId = 0;
-    }
-}
+$jadwalId       = isset($_GET['jadwal_id']) && ctype_digit((string) $_GET['jadwal_id']) ? (int) $_GET['jadwal_id'] : 0;
+$perluPilihJam  = $jadwalId <= 0;
 
 // Ambil detail jadwal untuk ditampilkan di halaman form
 $doctorName = 'Dokter akan ditentukan';
@@ -113,6 +90,13 @@ if ($apakahLogin) {
 
                 <!-- Kolom Kiri (Desktop): Info Dokter & Tanggal -->
                 <div class="md:col-span-4 flex flex-col gap-4">
+                    <?php if ($perluPilihJam): ?>
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                            Silakan pilih jam pemeriksaan terlebih dahulu.
+                            <a href="./jadwal-reservasi.php" class="font-bold underline">Lihat jadwal</a>
+                        </div>
+                    <?php endif; ?>
+
                     <!-- Card 1: Profil Dokter -->
                     <section class="bg-primary-100 rounded-xl p-4 flex items-center gap-4 shadow-sm border border-primary-50">
                         <div class="w-14 h-14 rounded-full bg-primary-100 shrink-0 flex justify-center items-center">
@@ -165,8 +149,8 @@ if ($apakahLogin) {
                             </div>
 
                             <div class="pt-2">
-                                <button type="submit"
-                                        class="w-full py-2.5 bg-primary hover:bg-primary-700 text-white text-center font-semibold rounded-full shadow-lg transition-colors focus:ring-4 focus:ring-primary-300 cursor-pointer">
+                                <button type="submit" <?= $perluPilihJam ? 'disabled' : '' ?>
+                                        class="w-full py-2.5 bg-primary hover:bg-primary-700 text-white text-center font-semibold rounded-full shadow-lg transition-colors focus:ring-4 focus:ring-primary-300 cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed">
                                     Kirim Reservasi
                                 </button>
                             </div>

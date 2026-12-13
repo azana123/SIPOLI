@@ -24,6 +24,7 @@ $kuotaTotal            = 0;
 $kuotaTersedia         = 0;
 $totalKonfirmasiH1     = 0;
 $totalResepMenunggu    = 0;
+$totalPemeriksaan      = 0;
 $kuotaPerPoli          = [];
 $listReservasi         = [];
 $errorDb               = false;
@@ -34,6 +35,7 @@ try {
     $totalReservasiHariIni = (int) ($stats['reservasi_hari_ini'] ?? 0);
     $totalKonfirmasiH1     = (int) ($stats['konfirmasi_h1'] ?? 0);
     $totalResepMenunggu    = (int) ($stats['resep_menunggu'] ?? 0);
+    $totalPemeriksaan      = QueryAdminPemeriksaan::belumDiperiksa();
 
     $kuotaPerPoli = QueryAdminDashboard::kuotaPerPoli();
 
@@ -147,6 +149,17 @@ $statusBadge = [
                 <div class="mb-6 bg-white border border-gray-200 rounded-base p-6 shadow-sm">
                     <h3 class="text-lg font-bold text-gray-900 mb-3">Perlu tindakan segera</h3>
                     <div class="divide-y divide-gray-100 text-sm">
+                        <a href="./pemeriksaan.php" class="py-3.5 flex items-center justify-between hover:bg-gray-50 px-2 rounded transition-colors">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-base bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                                    <i class="fas fa-stethoscope text-xs"></i>
+                                </span>
+                                <span class="font-medium text-gray-800">
+                                    <?= e($totalPemeriksaan) ?> pasien Poli Umum menunggu pemeriksaan
+                                </span>
+                            </div>
+                            <i class="fas fa-chevron-right text-gray-400 text-xs"></i>
+                        </a>
                         <a href="./konfirmasi.php" class="py-3.5 flex items-center justify-between hover:bg-gray-50 px-2 rounded transition-colors">
                             <div class="flex items-center gap-3">
                                 <span class="w-8 h-8 rounded-base bg-yellow-100 text-yellow-800 flex items-center justify-center shrink-0">

@@ -1,28 +1,35 @@
 <?php
-$dokterIdFormPeriksa = (int) ($_SESSION['profil_id'] ?? 0);
+$modePelayan         = $modePelayan ?? 'dokter';
+$idPelayanPeriksa    = (int) ($_SESSION['profil_id'] ?? 0);
 $periksaAntreanId    = isset($_GET['periksa_antrean_id']) && ctype_digit((string) $_GET['periksa_antrean_id']) ? (int) $_GET['periksa_antrean_id'] : null;
-$redirectBackPeriksa = basename($_SERVER['PHP_SELF'] ?? 'dashboard.php');
+$redirectBackPeriksa = $redirectBackPeriksa ?? basename($_SERVER['PHP_SELF'] ?? 'dashboard.php');
+$endpointPemeriksaan = $endpointPemeriksaan ?? ($modePelayan === 'admin'
+    ? '/api/admin/pemeriksaan.php'
+    : '/api/dokter/pemeriksaan.php');
 
 $pasienPeriksa = null;
 $katalogObat   = [];
 
-if (isset($pdo) && $periksaAntreanId !== null && $dokterIdFormPeriksa > 0) {
+if (isset($pdo) && $periksaAntreanId !== null && $idPelayanPeriksa > 0) {
     try {
-        $stmtMulai = QueryDokterFormPeriksa::mulai([
-            ':dok_id' => $dokterIdFormPeriksa,
-            ':id'     => $periksaAntreanId,
-        ]);
-
-        $stmtRsvHadir = QueryDokterFormPeriksa::rsvHadir([':id' => $periksaAntreanId]);
-
-        $stmtDataAnt = QueryDokterFormPeriksa::dataAnt([':id' => $periksaAntreanId]);
-        $pasienPeriksa = $stmtDataAnt->fetch();
+        if ($modePelayan === 'admin') {
+            QueryAdminPemeriksaan::mulai($periksaAntreanId, $idPelayanPeriksa);
+            $pasienPeriksa = QueryAdminPemeriksaan::dataAnt($periksaAntreanId);
+        } else {
+            QueryDokterFormPeriksa::mulai([
+                ':dok_id' => $idPelayanPeriksa,
+                ':id'     => $periksaAntreanId,
+            ]);
+            QueryDokterFormPeriksa::rsvHadir([':id' => $periksaAntreanId]);
+            $stmtDataAnt = QueryDokterFormPeriksa::dataAnt([':id' => $periksaAntreanId]);
+            $pasienPeriksa = $stmtDataAnt->fetch();
+        }
 
         $katalogObat = QueryDokterFormPeriksa::katalogObat();
 
     } catch (PDOException $e) {
         $pasienPeriksa = null;
-        error_log('[dokter-load-periksa] ' . $e->getMessage());
+        error_log('[load-periksa] ' . $e->getMessage());
     }
 }
 
@@ -61,7 +68,7 @@ $draftData     = $isPeriksaOpen ? ($_SESSION['draft_pemeriksaan'][(int) $pasienP
                     : date('H.i', strtotime($pasienPeriksa['waktu_daftar'])) . ' WIB';
                 ?>
                 <!-- Modal Body (Scrollable Form) -->
-                <form action="" method="POST" data-api-endpoint="/api/dokter/pemeriksaan.php" class="overflow-y-auto">
+                <form action="" method="POST" data-api-endpoint="<?= e($endpointPemeriksaan) ?>" class="overflow-y-auto">
                     <input type="hidden" name="antrean_id" value="<?= (int) $pasienPeriksa['antrean_id'] ?>">
 
                     <div class="px-6 pb-6 space-y-6">

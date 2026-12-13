@@ -207,6 +207,7 @@ final class QueryDaftar {
                 WHERE a.reservasi_id IS NULL
             ) gabungan
             WHERE tanggal = :tanggal
+              AND NOT (asal = 'offline' AND status = 'hadir' AND nama_dokter IS NULL)
         ";
         $params = [':tanggal' => $f['tanggal']];
 
@@ -339,7 +340,7 @@ final class QueryDaftar {
                 pm.id AS pemeriksaan_id,
                 ps.nama AS nama_pasien,
                 ps.nim_nip,
-                d.nama AS nama_dokter,
+                COALESCE(d.nama, dc.nama, ad.nama, 'Petugas klinik') AS nama_dokter,
                 (SELECT COUNT(*) FROM resep_obat ro WHERE ro.pemeriksaan_id = pm.id) AS jumlah_obat,
                 (SELECT COUNT(*) FROM resep_obat ro
                   WHERE ro.pemeriksaan_id = pm.id
@@ -350,7 +351,9 @@ final class QueryDaftar {
             FROM permintaan_obat po
             JOIN pemeriksaan pm ON pm.id = po.pemeriksaan_id
             JOIN pasien ps      ON ps.id = pm.pasien_id
-            JOIN dokter d       ON d.id  = pm.dokter_id
+            LEFT JOIN dokter d  ON d.id  = pm.dokter_id
+            LEFT JOIN admin ad  ON ad.id = pm.admin_id
+            LEFT JOIN data_civitas dc ON ad.nim_nip = dc.nim_nip
             WHERE " . implode(' AND ', $where) . "
             ORDER BY
                 CASE po.status
@@ -451,11 +454,13 @@ final class QueryDaftar {
                 ps.nim_nip,
                 ps.status_civitas,
                 pol.nama AS nama_poli,
-                d.nama AS nama_dokter
+                COALESCE(d.nama, dc.nama, ad.nama, 'Petugas klinik') AS nama_dokter
             FROM pemeriksaan pm
             JOIN pasien ps ON ps.id = pm.pasien_id
             JOIN poli pol  ON pol.id = pm.poli_id
-            JOIN dokter d  ON d.id  = pm.dokter_id
+            LEFT JOIN dokter d  ON d.id  = pm.dokter_id
+            LEFT JOIN admin ad  ON ad.id = pm.admin_id
+            LEFT JOIN data_civitas dc ON ad.nim_nip = dc.nim_nip
             WHERE " . implode(' AND ', $where) . "
             ORDER BY pm.tanggal DESC, pm.created_at DESC
             LIMIT 50
@@ -487,13 +492,15 @@ final class QueryDaftar {
                 ps.nama AS nama_pasien,
                 ps.nim_nip,
                 ps.status_civitas,
-                d.nama AS nama_dokter,
+                COALESCE(d.nama, dc.nama, ad.nama, 'Petugas klinik') AS nama_dokter,
                 pol.nama AS nama_poli,
                 po.id AS permintaan_obat_id,
                 po.status AS status_resep
             FROM pemeriksaan pm
             JOIN pasien ps ON ps.id = pm.pasien_id
-            JOIN dokter d  ON d.id  = pm.dokter_id
+            LEFT JOIN dokter d  ON d.id  = pm.dokter_id
+            LEFT JOIN admin ad  ON ad.id = pm.admin_id
+            LEFT JOIN data_civitas dc ON ad.nim_nip = dc.nim_nip
             JOIN poli pol  ON pol.id = pm.poli_id
             LEFT JOIN permintaan_obat po ON po.pemeriksaan_id = pm.id
             WHERE {$kolom}

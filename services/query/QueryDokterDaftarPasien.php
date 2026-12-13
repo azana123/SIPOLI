@@ -44,6 +44,7 @@ final class QueryDokterDaftarPasien {
         WHERE a.tanggal = :tgl
           AND a.poli_id = :poli_id
           AND (a.dokter_id = :dok_id OR a.dokter_id IS NULL)
+          AND NOT (a.dokter_id IS NULL AND a.status = 'diperiksa')
           AND a.status <> 'batal'
     ");
         $stmt->execute($params);

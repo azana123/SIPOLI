@@ -12,8 +12,8 @@
 --     durasi per slot; slot dibuat berurutan sehingga pasien memilih jam
 --     yang pasti.
 --   - Poli walk-in (Umum): satu baris adalah sesi layanan, kuota NULL.
--- dokter_id nullable: dokter Gigi/Konseling baru ditetapkan saat sudah
--- ada reservasi ("dokter datang jika ada reservasi").
+-- dokter_id wajib diisi untuk Gigi dan Konseling. Untuk Poli Umum boleh
+-- kosong karena pasien bisa dilayani petugas klinik, bukan dokter.
 CREATE TABLE jadwal (
     id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     poli_id      SMALLINT    NOT NULL REFERENCES poli(id),

@@ -9,6 +9,7 @@ final class QueryDokterFormPeriksa {
                    dokter_id   = COALESCE(dokter_id, :dok_id),
                    waktu_mulai = COALESCE(waktu_mulai, NOW())
              WHERE id = :id AND status = 'menunggu'
+                AND (dokter_id IS NULL OR dokter_id = :dok_id)
         ");
         $stmt->execute($params);
         return $stmt;
@@ -46,6 +47,7 @@ final class QueryDokterFormPeriksa {
             LEFT JOIN jadwal j    ON j.id = a.jadwal_id
             LEFT JOIN reservasi r ON r.id = a.reservasi_id
             WHERE a.id = :id AND a.status IN ('menunggu', 'diperiksa')
+               AND NOT (a.dokter_id IS NULL AND a.status = 'diperiksa')
         ");
         $stmt->execute($params);
         return $stmt;

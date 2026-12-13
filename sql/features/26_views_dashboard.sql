@@ -41,7 +41,8 @@ SELECT a.id, a.poli_id, po.nama AS poli, a.no_antrean, a.status,
 -- Histori / rekam jejak pemeriksaan semua pasien
 CREATE OR REPLACE VIEW v_riwayat_pemeriksaan AS
 SELECT pm.id, pm.tanggal, ps.id AS pasien_id, ps.nim_nip, ps.nama AS pasien,
-       po.nama AS poli, d.nama AS dokter,
+       po.nama AS poli,
+       COALESCE(d.nama, dc.nama, ad.nama, 'Petugas klinik') AS dokter,
        pm.data_pemeriksaan->>'keluhan'      AS keluhan,
        pm.data_pemeriksaan->>'diagnosa'     AS diagnosa,
        pm.data_pemeriksaan->>'tindakan'     AS tindakan,
@@ -53,7 +54,9 @@ SELECT pm.id, pm.tanggal, ps.id AS pasien_id, ps.nim_nip, ps.nama AS pasien,
   FROM pemeriksaan pm
   JOIN pasien ps ON ps.id = pm.pasien_id
   JOIN poli   po ON po.id = pm.poli_id
-  JOIN dokter d  ON d.id  = pm.dokter_id;
+  LEFT JOIN dokter d ON d.id = pm.dokter_id
+  LEFT JOIN admin ad ON ad.id = pm.admin_id
+  LEFT JOIN data_civitas dc ON ad.nim_nip = dc.nim_nip;
 
 -- Obat yang perlu perhatian admin
 CREATE OR REPLACE VIEW v_obat_perlu_perhatian AS

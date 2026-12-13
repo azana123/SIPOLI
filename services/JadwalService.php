@@ -60,6 +60,10 @@ final class JadwalService {
             }
             $butuhReservasi = (bool) $poli['butuh_reservasi'];
 
+            if ($butuhReservasi && $dokterId === null) {
+                throw new ApiException('Jadwal Gigi dan Konseling harus memilih dokter.');
+            }
+
             if ($dokterId !== null) {
                 $stmtDokter = $pdo->prepare('SELECT nama FROM dokter WHERE id = :id AND poli_id = :poli');
                 $stmtDokter->execute([':id' => $dokterId, ':poli' => $poliId]);
@@ -224,6 +228,9 @@ final class JadwalService {
             $poli = $stmtPoli->fetch();
             if (!$poli) {
                 throw new ApiException('Poli tidak ditemukan.');
+            }
+            if ($poli['butuh_reservasi'] && $dokterId === null) {
+                throw new ApiException('Jadwal Gigi dan Konseling harus memilih dokter.');
             }
 
             if ($dokterId !== null) {

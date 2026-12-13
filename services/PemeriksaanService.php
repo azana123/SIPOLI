@@ -59,8 +59,9 @@ final class PemeriksaanService {
         return ['antrean_id' => $antreanId, 'tersimpan' => true];
     }
 
-    public static function selesai(array $in): array {
-        $dokterId  = profil_id_sesi('dokter');
+    public static function selesai(array $in, string $jenisPelayan = 'dokter', ?int $idPelayan = null): array {
+        $dokterId  = $jenisPelayan === 'admin' ? null : profil_id_sesi('dokter');
+        $adminId   = $jenisPelayan === 'admin' ? ($idPelayan ?: profil_id_sesi('admin')) : null;
         $antreanId = api_int($in, 'antrean_id');
         $tensi     = api_str($in, 'tensi') ?: null;
         $suhu      = api_float($in, 'suhu') ?: null;
@@ -70,8 +71,14 @@ final class PemeriksaanService {
         $diagnosa  = self::pertama($in, 'diagnosis', ...self::ALIAS_DIAGNOSIS);
         $tindak    = self::pertama($in, 'saran_medis', ...self::ALIAS_TINDAK) ?: null;
 
-        if ($dokterId <= 0 || $antreanId <= 0) {
-            throw new ApiException('Data dokter atau antrean tidak valid.');
+        if ($antreanId <= 0) {
+            throw new ApiException('Antrean tidak ditemukan.');
+        }
+        if ($jenisPelayan === 'admin' && $adminId <= 0) {
+            throw new ApiException('Data petugas klinik tidak valid.');
+        }
+        if ($jenisPelayan !== 'admin' && $dokterId <= 0) {
+            throw new ApiException('Data dokter tidak valid.');
         }
         if ($diagnosa === '') {
             throw new ApiException('Diagnosa wajib diisi.');
@@ -83,7 +90,7 @@ final class PemeriksaanService {
         $resep = self::resepValid($in);
 
         $pemeriksaanId = api_transaction(static function (PDO $pdo) use (
-            $dokterId, $antreanId, $tensi, $suhu, $bb, $tb, $anamnesis, $diagnosa, $tindak, $resep
+            $dokterId, $adminId, $antreanId, $tensi, $suhu, $bb, $tb, $anamnesis, $diagnosa, $tindak, $resep
         ): int {
             $stmt = $pdo->prepare("
                 SELECT a.id, a.pasien_id, a.poli_id, a.tanggal, r.keluhan AS keluhan_rsv
@@ -97,13 +104,18 @@ final class PemeriksaanService {
                 throw new ApiException('Data antrean pasien tidak ditemukan.');
             }
 
-            $pdo->prepare("
+            $stmtAntrean = $pdo->prepare("
                 UPDATE antrean
                    SET status = CASE WHEN status = 'menunggu' THEN 'diperiksa' ELSE status END,
                        dokter_id = COALESCE(dokter_id, :dokter),
+                       admin_id = COALESCE(admin_id, :admin),
                        waktu_mulai = COALESCE(waktu_mulai, NOW())
                  WHERE id = :id
-            ")->execute([':dokter' => $dokterId, ':id' => $antreanId]);
+            ");
+            $stmtAntrean->bindValue(':dokter', $dokterId, $dokterId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+            $stmtAntrean->bindValue(':admin', $adminId, $adminId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+            $stmtAntrean->bindValue(':id', $antreanId, PDO::PARAM_INT);
+            $stmtAntrean->execute();
 
             $keluhan = $antrean['keluhan_rsv'] ?: $anamnesis;
 
@@ -124,10 +136,10 @@ final class PemeriksaanService {
 
             $stmtPem = $pdo->prepare("
                 INSERT INTO pemeriksaan (
-                    antrean_id, pasien_id, dokter_id, poli_id, tanggal,
+                    antrean_id, pasien_id, dokter_id, admin_id, poli_id, tanggal,
                     data_pemeriksaan
                 ) VALUES (
-                    :antrean, :pasien, :dokter, :poli, :tanggal,
+                    :antrean, :pasien, :dokter, :admin, :poli, :tanggal,
                     :data
                 )
                 ON CONFLICT (antrean_id) DO UPDATE
@@ -136,7 +148,8 @@ final class PemeriksaanService {
             ");
             $stmtPem->bindValue(':antrean', $antreanId, PDO::PARAM_INT);
             $stmtPem->bindValue(':pasien', (int) $antrean['pasien_id'], PDO::PARAM_INT);
-            $stmtPem->bindValue(':dokter', $dokterId, PDO::PARAM_INT);
+            $stmtPem->bindValue(':dokter', $dokterId, $dokterId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+            $stmtPem->bindValue(':admin', $adminId, $adminId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $stmtPem->bindValue(':poli', (int) $antrean['poli_id'], PDO::PARAM_INT);
             $stmtPem->bindValue(':tanggal', $antrean['tanggal']);
             $stmtPem->bindValue(':data', json_encode($dataPemeriksaan, JSON_UNESCAPED_UNICODE));

@@ -2,7 +2,7 @@
 -- FITUR   : Reschedule manual & auto-reschedule saat pasien telat
 -- URUTAN  : features/12
 -- ISI     : fn_reschedule_reservasi, fn_auto_reschedule_reservasi
--- DEPEND  : tables/06_jadwal, 08_reservasi, 15_inbox; features/08_reservasi_validasi
+-- DEPEND  : tables/02_poli, 06_jadwal, 08_reservasi, 15_inbox; features/08_reservasi_validasi
 -- =====================================================================
 
 -- Reschedule manual (admin). Tetap maksimal 1x dan hanya ke poli yang sama.
@@ -93,10 +93,12 @@ BEGIN
         RETURN 'hangus';
     END IF;
 
-    -- Cari slot kosong paling awal hari ini di poli yang sama. Boleh dokter
-    -- berbeda; buffer 5 menit dari sekarang agar tidak langsung lewat.
+    -- Cari jam kosong paling dekat hari ini di poli yang sama. Dokter tidak
+    -- dibedakan: boleh dokter lain. Buffer 5 menit dari sekarang agar jadwal
+    -- yang dipilih tidak langsung lewat.
     SELECT j.id INTO v_baru
       FROM jadwal j
+      JOIN poli p ON p.id = j.poli_id AND p.butuh_reservasi
      WHERE j.poli_id = v_poli_id
        AND j.tanggal = v_now::date
        AND j.id <> r.jadwal_id
@@ -105,7 +107,7 @@ BEGIN
        AND j.jam_mulai > (v_now + INTERVAL '5 minutes')::time
        AND (SELECT COUNT(*) FROM reservasi rr
              WHERE rr.jadwal_id = j.id AND rr.status <> 'dibatalkan') < COALESCE(j.kuota, 1)
-     ORDER BY j.jam_mulai, j.dokter_id NULLS LAST
+     ORDER BY j.jam_mulai
      LIMIT 1;
 
     IF v_baru IS NULL THEN
