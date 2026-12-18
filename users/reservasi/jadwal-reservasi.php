@@ -141,9 +141,6 @@ if ($apakahLogin) {
                             <?php if ($dokterDeskripsi !== ''): ?>
                                 <p class="mt-2 text-sm text-gray-600 leading-relaxed pr-2 whitespace-pre-line"><?= e($dokterDeskripsi) ?></p>
                             <?php endif; ?>
-                            <?php if ($doctorId > 0 && $jadwalTerpilih === null): ?>
-                                <p class="mt-3 text-sm font-medium text-amber-600">Belum ada jadwal tersedia untuk dokter ini.</p>
-                            <?php endif; ?>
                         </div>
 
                         <div class="w-2/5 aspect-[3/4] bg-primary-100 rounded-xl overflow-hidden relative shrink-0">
